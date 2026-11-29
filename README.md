@@ -156,6 +156,7 @@ flutter analyze
 
 - [Reporte de estabilización y verificación de la fase 01](docs/PHASE_01_REPORT.md)
 - [Investigación y definición del producto en la fase 02](docs/PHASE_02_REPORT.md)
+- [Recursos de marca para la fase visual](README_BRANDING.md)
 - [Documentación técnica](docs/DOCUMENTACION_TECNICA.md)
 - [Manual de usuario](docs/MANUAL_USUARIO.md)
 - [Guion de presentación y defensa](docs/PRESENTACION.md)
