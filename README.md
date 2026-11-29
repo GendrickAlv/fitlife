@@ -167,10 +167,11 @@ flutter analyze
 
 **Equipo 4 — integrantes:**
 
-- TODO: nombre del integrante 1
-- TODO: nombre del integrante 2
-- TODO: nombre del integrante 3
-- TODO: nombre del integrante 4
+- Angel Méndez
+- Emanuel Almonte
+- Gendrick Álvarez
+- Jair López
+- Marvin Ramírez
 
 ## Licencia
 
