@@ -127,13 +127,14 @@ persisten y luego actualizan la lista en memoria + `notifyListeners()`.
 - `ProfileProvider`: profile, update(UserProfile), themeMode.
 
 ## Navegación
-`HomeShell` con `NavigationBar` (Material 3), 5 destinos: **Inicio, Rutinas, Historial, Progreso, Más**.
-- Inicio → `DashboardScreen`
-- Rutinas → `RoutinesScreen`
-- Historial → `HistoryScreen`
-- Progreso → `StatsScreen` (pestañas: Actividad, Peso, Hidratación)
-- Más → `MoreScreen` (lista: Peso, Hidratación, Desafíos semanales, Sensor de pasos, Perfil y ajustes, Acerca de)
-Pantallas secundarias con `Navigator.push(MaterialPageRoute(...))`. Rutas nombradas en `app.dart` (`AppRoutes`).
+`HomeShell` usa `NavigationBar` de Material 3 y conserva el estado de cuatro destinos en un `IndexedStack`.
+
+- **Hoy** abre `DashboardScreen`, el formulario de actividad y los accesos contextuales a agua, peso, pasos, retos y ajustes.
+- **Entrenar** abre `RoutinesScreen`, con lista, detalle, formulario y registro retrospectivo.
+- **Registro** abre `HistoryScreen`, con filtros de actividad y accesos a Peso y Agua.
+- **Progreso** abre `StatsScreen`, con Actividad, Peso e Hidratación y enlaces a Retos y Pasos.
+
+Las rutas nombradas `/weight`, `/hydration`, `/challenges`, `/steps` y `/settings` se declaran en `AppRoutes`. Los detalles y formularios reciben los datos por constructor a través de `MaterialPageRoute`. Acerca de se abre desde Perfil y ajustes.
 
 ## Widgets compartidos (`widgets/`)
 - `EmptyState(icon, title, message, {actionLabel, onAction})`
@@ -144,11 +145,11 @@ Pantallas secundarias con `Navigator.push(MaterialPageRoute(...))`. Rutas nombra
 - `AppSnack.success(context, msg)` / `AppSnack.error(...)`
 
 ## Reglas UI/UX
-- Material 3, `ColorScheme.fromSeed(seedColor: Color(0xFF00BFA6))` (verde azulado), modo claro y oscuro.
-- Usar `Theme.of(context).colorScheme` y `textTheme`; nada de colores fijos salvo `CategoryStyle`/`AppColors`.
+- Material 3 con esquemas claro y oscuro en `AppTheme`. Verde bosque de marca, superficies neutras y acentos semánticos de `AppColors`. [Sistema de diseño](DESIGN_SYSTEM.md)
+- Consultar `Theme.of(context).colorScheme` y `textTheme` para superficies y texto. `CategoryStyle` asigna la paleta cualitativa de categorías.
 - Formularios: `Form` + `GlobalKey<FormState>` + `TextFormField` con `Validators`; botón guardar deshabilitado
   mientras guarda; `DatePicker`/`TimePicker` para fechas. Mismo formulario para crear y editar (parámetro opcional).
 - Eliminar siempre pide confirmación (`ConfirmDialog`) y/o `Dismissible` con SnackBar "Deshacer" cuando aplique.
-- Estados vacíos con `EmptyState`. Estados de carga con `CircularProgressIndicator`.
+- Estados vacíos con `EmptyState`, carga con `CircularProgressIndicator` y fallos de lectura con `LoadNotice`. `ChartValues` ofrece fechas y cifras de las gráficas.
 - Textos en español, fechas con `intl` locale `es`.
 - Sin `print`; sin warnings de `flutter analyze`.

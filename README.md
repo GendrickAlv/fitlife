@@ -11,20 +11,21 @@
 
 Proyecto universitario — **Equipo 4**. Repositorio: <https://github.com/GendrickAlv/fitlife>
 
-> Android es la plataforma principal. El proyecto también incluye soporte para Web y Windows. La interfaz está en español y tiene tema claro y oscuro (Material 3). Consulta el [reporte de la fase 01](docs/PHASE_01_REPORT.md) para ver qué se ha verificado en cada plataforma.
+Android es la plataforma principal. La interfaz en español ofrece Hoy, Entrenar, Registro y Progreso en tema claro y oscuro. Consulta la verificación por plataforma y las evidencias de Fase 03. [Informe de Fase 03](docs/PHASE_03_REPORT.md)
 
 ## Capturas de pantalla
 
-| Inicio | Rutinas | Historial |
-|:---:|:---:|:---:|
-| ![Inicio](docs/screenshots/inicio.jpg) | ![Rutinas](docs/screenshots/rutinas.jpg) | ![Historial](docs/screenshots/historial.jpg) |
+Render de la app Flutter con datos de prueba a 360 × 800 dp.
 
-| Progreso | Formulario |
-|:---:|:---:|
-| ![Progreso](docs/screenshots/progreso.jpg) | ![Formulario](docs/screenshots/formulario.jpg) |
+| Hoy claro | Hoy oscuro | Entrenar |
+|:---:|:---:|:---:|
+| ![Hoy claro](docs/screenshots/phase03/01-hoy-agua-claro.png) | ![Hoy oscuro](docs/screenshots/phase03/02-hoy-agua-oscuro.png) | ![Entrenar](docs/screenshots/phase03/06-entrenar.png) |
+
+Las capturas anteriores se conservan en su carpeta original. [Evidencia de Fase 03](docs/screenshots/phase03/) · [Capturas históricas](docs/screenshots/)
 
 ## Funcionalidades
 
+- **Hoy** muestra una semana seleccionable y las cifras de hidratación, peso, pasos y entrenamiento, con accesos para registrar datos.
 - **Registro de rutinas**: crear, ver, editar y eliminar rutinas con lista de ejercicios (series, repeticiones, peso y descanso), categoría, dificultad, favoritas, búsqueda y filtros. Se incluyen 4 rutinas de ejemplo.
 - **Historial de actividades**: registrar entrenamientos (también a partir de una rutina), filtrar por periodo y categoría, editar y eliminar con *Deshacer*.
 - **Seguimiento de peso**: registros con fecha y nota, variación, IMC y gráfico de evolución.
@@ -39,8 +40,8 @@ Proyecto universitario — **Equipo 4**. Repositorio: <https://github.com/Gendri
 | Requisito | Cómo se cumple | Archivo(s) |
 |---|---|---|
 | Flutter & Dart | App Flutter con Dart 3.14, Material 3 y análisis estático con `flutter analyze` | `pubspec.yaml`, `lib/` |
-| Interfaz profesional | Tema Material 3 claro/oscuro con `ColorScheme.fromSeed`, estados vacíos, `ProgressRing`, tarjetas y SnackBars | `lib/core/theme/app_theme.dart`, `lib/widgets/` |
-| Navegación | `NavigationBar` con 5 pestañas (`IndexedStack`) y `Navigator.push` a pantallas secundarias | `lib/screens/shell/home_shell.dart`, `lib/screens/more/more_screen.dart` |
+| Interfaz profesional | Material 3 claro y oscuro con roles explícitos, logo oficial, estados vacíos, avisos de carga y errores | `lib/core/theme/app_theme.dart`, `lib/widgets/` |
+| Navegación | `NavigationBar` con Hoy, Entrenar, Registro y Progreso en `IndexedStack`, con rutas secundarias | `lib/screens/shell/home_shell.dart`, `lib/core/routes.dart` |
 | Formularios con validación | `Form` + `TextFormField` con la clase `Validators` y reglas por campo | `lib/core/utils/validators.dart`, `lib/screens/routines/form_helpers.dart`, formularios en `lib/screens/**` |
 | Consumo de datos local | Repositorios sobre SQLite y SharedPreferences; datos de ejemplo al crear la base | `lib/data/repositories/`, `lib/data/database/app_database.dart` |
 | CRUD completo | Crear, leer, actualizar y eliminar en rutinas, actividades, peso, agua y desafíos | `lib/data/repositories/*_repository.dart`, `lib/providers/` |
@@ -88,11 +89,10 @@ fitlife/
 │   ├── providers/                # routine, activity, weight, hydration, challenge, step, profile
 │   ├── screens/
 │   │   ├── shell/                # HomeShell (NavigationBar)
-│   │   ├── dashboard/            # Inicio
+│   │   ├── dashboard/            # Hoy
 │   │   ├── routines/             # lista, detalle, formulario, hoja de ejercicio
 │   │   ├── history/              # historial y formulario de actividad
 │   │   ├── stats/                # Progreso (pestañas y gráficos)
-│   │   ├── more/                 # menú "Más"
 │   │   ├── weight/  hydration/  challenges/  sensors/  settings/
 │   └── widgets/                  # EmptyState, StatCard, SectionHeader, ConfirmDialog,
 │                                 # ProgressRing, AppSnack
@@ -156,7 +156,9 @@ flutter analyze
 
 - [Reporte de estabilización y verificación de la fase 01](docs/PHASE_01_REPORT.md)
 - [Investigación y definición del producto en la fase 02](docs/PHASE_02_REPORT.md)
-- [Recursos de marca para la fase visual](README_BRANDING.md)
+- [Rediseño y verificación de la fase 03](docs/PHASE_03_REPORT.md)
+- [Sistema de diseño](docs/DESIGN_SYSTEM.md)
+- [Recursos de marca](README_BRANDING.md)
 - [Documentación técnica](docs/DOCUMENTACION_TECNICA.md)
 - [Manual de usuario](docs/MANUAL_USUARIO.md)
 - [Guion de presentación y defensa](docs/PRESENTACION.md)

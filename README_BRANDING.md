@@ -10,7 +10,7 @@ PNG sin sombras ni degradados, preparados a partir de la imagen seleccionada. Se
 - `fitlife_adaptive_foreground.png`: capa transparente, 1024 × 1024; usar sobre #205344 y verificar recorte en launcher Android.
 
 ## Flutter
-Copiar `assets/branding/` a la raíz del repositorio. Agregar bajo la sección `flutter:` existente de `pubspec.yaml` (sin duplicar `assets:`):
+El manifiesto de Flutter carga los PNG originales bajo `flutter.assets`.
 
 ```yaml
 flutter:
@@ -18,4 +18,4 @@ flutter:
     - assets/branding/
 ```
 
-Ejemplo: `Image.asset('assets/branding/fitlife_symbol_light.png', width: 48)`; seleccionar `dark` cuando `Theme.of(context).brightness == Brightness.dark`. Para el icono del launcher, configurar la generación de iconos en una etapa posterior; copiar un PNG no cambia el icono instalado.
+`FitLifeMark` elige la variante por tema. Hoy usa el wordmark horizontal y Acerca de utiliza el símbolo. En Android, `@mipmap/ic_launcher` apunta a las densidades clásicas o al recurso adaptativo de API 26 en adelante. [Tema y recursos](docs/DESIGN_SYSTEM.md)

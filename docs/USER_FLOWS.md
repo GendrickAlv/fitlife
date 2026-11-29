@@ -1,8 +1,20 @@
 # Arquitectura de información y flujos · FitLife
 
-Base revisada `c4dd9aa`. Los destinos propuestos se discuten con el equipo antes de F03. Los flujos de sesión activa se especifican para F05. Consulta los [requisitos](REQUIREMENTS.md), los [bocetos](ux/WIREFRAMES.md) y las [tareas](TEST_PLAN.md).
+Fase 03 implementa cuatro destinos. Los flujos de sesión activa continúan previstos para F05. [Requisitos](REQUIREMENTS.md) · [Bocetos de F02](ux/WIREFRAMES.md) · [Tareas](TEST_PLAN.md)
 
-## Mapa actual según el código
+## Mapa implementado en Fase 03
+
+| Origen | Destinos |
+|---|---|
+| Hoy | Perfil y ajustes, registrar actividad para la fecha seleccionada, atajos de agua y peso, sensor, rutinas y retos |
+| Entrenar | Buscar, filtrar y marcar favoritas. Abrir detalle, formulario de rutina y registro de entrenamiento |
+| Registro | Actividad filtrable, formulario de actividad, Peso e Hidratación |
+| Progreso | Gráficas de Actividad, Peso e Hidratación, Retos y Sensor de pasos |
+| Perfil y ajustes | Tema, metas, Sensor de pasos y Acerca de |
+
+El navegador conserva filtros, fecha y modo al volver a una pestaña. El retroceso de una pantalla secundaria devuelve al punto de entrada. [Comportamiento de Hoy](ux/HOME_INTERACTION_SPEC.md) · [Contrato y rutas](CONTRACT.md)
+
+## Mapa histórico al inicio de F02 (`c4dd9aa`)
 
 ```mermaid
 flowchart TD
@@ -31,7 +43,7 @@ flowchart TD
 
 Las líneas discontinuas representan pantallas abiertas con `MaterialPageRoute` desde Inicio. Las rutas nombradas se registran en [AppRoutes](../lib/core/routes.dart) y el orden de pestañas en [HomeShell](../lib/screens/shell/home_shell.dart). Acerca de se abre con `showAboutDialog`.
 
-## Mapa candidato
+## Mapa candidato documentado en F02
 
 ```mermaid
 flowchart TD

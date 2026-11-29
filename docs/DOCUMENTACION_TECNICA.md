@@ -284,43 +284,38 @@ Providers derivados: `ChallengeProvider.progressFor` recibe `ActivityProvider`, 
 
 ## 7. Navegación
 
-`HomeShell` contiene un `Scaffold` con `NavigationBar` (Material 3) de **5 destinos** y un `IndexedStack`, de modo que cada pestaña conserva su estado. Las pantallas secundarias se abren con `Navigator.push(MaterialPageRoute(...))`. Los formularios devuelven al terminar con `Navigator.pop`.
+`HomeShell` contiene una `NavigationBar` de cuatro destinos y conserva el estado de las pestañas con `IndexedStack`. Los formularios devuelven al terminar con `Navigator.pop`. [Mapa de rutas](USER_FLOWS.md)
 
 ```mermaid
 graph TD
-    Shell["HomeShell (NavigationBar)"] --> Inicio[Inicio: DashboardScreen]
-    Shell --> Rutinas[Rutinas: RoutinesScreen]
-    Shell --> Historial[Historial: HistoryScreen]
-    Shell --> Progreso["Progreso: StatsScreen (Actividad / Peso / Hidratación)"]
-    Shell --> Mas[Más: MoreScreen]
+    Shell[HomeShell] --> Hoy["Hoy · DashboardScreen"]
+    Shell --> Entrenar["Entrenar · RoutinesScreen"]
+    Shell --> Registro["Registro · HistoryScreen"]
+    Shell --> Progreso["Progreso · StatsScreen"]
 
-    Rutinas --> RDet[RoutineDetailScreen]
-    Rutinas --> RForm[RoutineFormScreen]
+    Entrenar --> RDet[RoutineDetailScreen]
+    Entrenar --> RForm[RoutineFormScreen]
     RDet --> RForm
-    RForm --> ESheet["ExerciseSheet (hoja inferior)"]
+    RForm --> ESheet[ExerciseSheet]
     RDet --> AForm[ActivityFormScreen]
-    Historial --> AForm
+    Registro --> AForm
+    Hoy --> AForm
 
-    Mas --> Peso[WeightScreen]
-    Mas --> Hid[HydrationScreen]
-    Mas --> Des[ChallengesScreen]
-    Mas --> Pasos[StepCounterScreen]
-    Mas --> Aj[SettingsScreen]
-    Mas --> Acerca["Acerca de (diálogo)"]
+    Registro --> Peso[WeightScreen]
+    Registro --> Agua[HydrationScreen]
+    Progreso --> Retos[ChallengesScreen]
+    Progreso --> Pasos[StepCounterScreen]
+    Hoy --> Ajustes[SettingsScreen]
+    Ajustes --> Pasos
+    Ajustes --> Acerca[Acerca de FitLife]
     Peso --> WForm[WeightFormScreen]
-    Hid --> WaterSheet["WaterFormSheet (hoja inferior)"]
-    Des --> CForm[ChallengeFormScreen]
-
-    Inicio --> Peso
-    Inicio --> Des
-    Inicio --> Pasos
-    Inicio --> Aj
-    Inicio --> AForm
+    Agua --> WaterSheet[WaterFormSheet]
+    Retos --> CForm[ChallengeFormScreen]
 ```
 
 Se combinan dos estilos de navegación:
 
-- **Rutas nombradas** (`lib/core/routes.dart`): `AppRoutes` define `/weight`, `/hydration`, `/challenges`, `/steps` y `/settings`, registradas en `MaterialApp.routes` mediante `AppRoutes.table`. El menú "Más" navega con `Navigator.pushNamed`.
+- **Rutas nombradas** (`lib/core/routes.dart`): `AppRoutes` define `/weight`, `/hydration`, `/challenges`, `/steps` y `/settings`, registradas en `MaterialApp.routes` mediante `AppRoutes.table`. Los enlaces de Hoy, Registro, Progreso y Perfil y ajustes abren destinos con `Navigator.pushNamed`.
 - **Rutas con argumentos**: las pantallas que reciben un objeto (detalle de rutina, formularios de crear/editar) se abren con `Navigator.push(MaterialPageRoute(...))`, pasando el modelo por constructor para mantener el tipado fuerte.
 
 ## 8. Formularios y validación
@@ -387,8 +382,8 @@ Se usa `fl_chart`. Las pantallas calculan los datos a partir de los providers.
 | Progreso → Actividad | Sesiones por categoría (`CategoryPieChart`) | Circular | Nº de sesiones por categoría (interactivo al tocar) |
 | Progreso → Peso | Evolución del peso (`WeightLineChart`) | Líneas | Último peso de cada día del periodo, con línea punteada del objetivo |
 | Progreso → Hidratación | Agua por día (`HydrationBarChart`) | Barras | Total diario con línea punteada de la meta |
-| Peso (Más) | `WeightChart` | Líneas | Evolución de los registros |
-| Hidratación (Más) | `HydrationWeekChart` | Barras | Totales diarios de los últimos 7 días con la meta |
+| Peso | `WeightChart` | Líneas | Evolución de los registros |
+| Hidratación | `HydrationWeekChart` | Barras | Totales diarios de los últimos 7 días con la meta |
 | Sensor de pasos | Últimos 7 días | Barras | Pasos por día |
 
 El periodo (7 o 30 días) se elige con un `SegmentedButton` en Progreso. Cada gráfico se envuelve en `ChartCard`, que muestra un estado vacío (`ChartEmpty`) cuando no hay datos. Las pestañas incluyen además tarjetas de resumen (`SummaryTiles`): sesiones, minutos, kilocalorías, minutos por sesión; mínimo, máximo, promedio y objetivo de peso; y datos de hidratación.

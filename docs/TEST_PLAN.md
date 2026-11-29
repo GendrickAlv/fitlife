@@ -2,6 +2,10 @@
 
 Protocolo propuesto para F03–F08. Base `c4dd9aa`. La fase 2 revisó código y documentación el 28 de noviembre de 2026. Los resultados previos de Android están en [F01](PHASE_01_REPORT.md). El [informe de F02](PHASE_02_REPORT.md) registra la regresión automatizada. La prueba con participantes y las medidas de tiempo siguen pendientes.
 
+## Verificación de la implementación de Fase 03
+
+La suite agrega navegación y retorno, semana local y fecha histórica, etiquetas semánticas, escala de texto, movimiento reducido, atajo de agua y recuperación si falla la recarga posterior. Los resultados y capturas del render de Flutter constan en el informe. El protocolo de participantes y los casos de Android físico conservan sus criterios originales. [Informe de Fase 03](PHASE_03_REPORT.md)
+
 ## Preparación y privacidad
 
 - Reclutar 8–12 adultos voluntarios con variedad de hábitos, franjas de edad y confianza con teléfonos. Acordar moderador y observador, explicar propósito y derecho a detenerse y retirar una sesión mediante código. Ofrecer adaptaciones de lectura sin pedir diagnósticos. Usar IDs anónimos y datos ficticios. Cualquier grabación requiere consentimiento específico y custodia con fecha de eliminación.

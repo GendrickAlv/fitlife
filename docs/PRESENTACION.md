@@ -49,7 +49,7 @@ Distribución sugerida: 12 diapositivas, ~12 minutos más 3 de preguntas. Cada i
 |---|---|
 | Flutter y Dart | App completa en Dart 3.14, Material 3 |
 | Interfaz profesional | Tema claro/oscuro, estados vacíos, anillos de progreso, gráficos |
-| Navegación | `NavigationBar` de 5 pestañas y `Navigator.push` |
+| Navegación | Hoy, Entrenar, Registro y Progreso en `NavigationBar`, con rutas secundarias |
 | Formularios con validación | 6 formularios más diálogos, con reglas por campo |
 | Datos locales | Repositorios sobre SQLite y SharedPreferences, con seed |
 | CRUD completo | Rutinas, actividades, peso, agua y desafíos |
@@ -73,20 +73,20 @@ Distribución sugerida: 12 diapositivas, ~12 minutos más 3 de preguntas. Cada i
 
 Prepara antes: app recién abierta con las 4 rutinas de ejemplo y, si es posible, algunos datos previos para ver los gráficos. En Android, lleva el teléfono para el sensor.
 
-1. **Inicio**: mostrar saludo, anillos Agua / Pasos / Semana y accesos rápidos. Pulsar **Agua +250 ml** y ver cómo sube el anillo de agua.
-2. **Rutinas** (pestaña): mostrar las rutinas de ejemplo; escribir en *Buscar rutinas* y filtrar por una categoría; tocar la estrella para marcar una favorita.
+1. En **Hoy**, mostrar fecha y calendario, cambiar entre las cuatro métricas y volver a Hidratación. Pulsar **+250 ml** y comprobar el total registrado.
+2. En **Entrenar**, mostrar las rutinas de ejemplo, buscar por nombre, aplicar una categoría y marcar una favorita.
 3. Pulsar **Nueva rutina**. Pulsar **Crear rutina** vacío para mostrar los **errores de validación** (nombre y "Añade al menos un ejercicio"). Completar nombre, duración y calorías, pulsar **Añadir**, crear un ejercicio y pulsar **Crear rutina**.
 4. Abrir la rutina creada y pulsar **Registrar entrenamiento** (se rellena el formulario); guardar.
-5. **Historial** (pestaña): ver la actividad nueva, cambiar entre **Semana / Mes / Todo**, deslizar una actividad a la izquierda para eliminarla y pulsar **Deshacer**. Tocar una actividad para editarla.
+5. En **Registro**, ver la actividad nueva, filtrar por **Semana**, **Mes** o **Todo**, editar desde el menú y comprobar **Deshacer** tras eliminar.
 6. **Progreso** (pestaña): recorrer **Actividad**, **Peso** e **Hidratación**; cambiar **7 días / 30 días**; tocar el gráfico circular.
-7. **Más → Peso**: pulsar **Registrar peso**, introducir un valor fuera de rango (por ejemplo 5) para ver el error, luego uno válido; mostrar variación, IMC y gráfico.
-8. **Más → Hidratación**: pulsar **Personalizado**, registrar 300 ml; mostrar el gráfico de los últimos 7 días y eliminar con deslizar + **Deshacer**.
-9. **Más → Desafíos semanales**: pulsar **Nuevo desafío**, tipo *Entrenamientos*, objetivo 3; guardar y ver el progreso calculado.
-10. **Más → Sensor de pasos**: pulsar **Iniciar conteo**, agitar/caminar con el teléfono y ver cómo suben los pasos; pulsar **Detener conteo**. En web o escritorio mostrar el aviso y **Agregar pasos**.
-11. **Más → Perfil y ajustes**: cambiar el tema a **Oscuro** para mostrar el modo oscuro y guardar.
+7. Desde **Registro → Peso**, abrir **Registrar peso**, probar un valor fuera de rango y guardar uno válido. Mostrar la variación, el IMC orientativo y el gráfico.
+8. Desde **Registro → Agua**, abrir **Personalizado** y registrar 300 ml. Mostrar el gráfico de la semana y eliminar la toma para probar **Deshacer**.
+9. Desde **Progreso → Ver retos**, crear un desafío de tres entrenamientos y mostrar el progreso calculado.
+10. Desde **Progreso → Ver pasos**, iniciar el conteo, caminar con el teléfono y detenerlo. Mostrar **Agregar pasos** como registro manual.
+11. Desde **Hoy → Perfil y ajustes**, elegir **Oscuro**, volver a Hoy y mostrar el logo y los acentos de esa variante.
 12. Cerrar y reabrir la app para demostrar la **persistencia**.
 
-Plan B si falla la demo: usar las capturas de `docs/screenshots/` (inicio, rutinas, historial, progreso, formulario) y el modo web en Chrome.
+Para ilustrar el recorrido, usa los renders de Hoy, Entrenar, Registro y Progreso. [Capturas de Fase 03](screenshots/phase03/)
 
 ## Preguntas probables del jurado
 
