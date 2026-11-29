@@ -9,6 +9,7 @@ import '../../providers/routine_provider.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/fit_life_layout.dart';
 import 'filter_chip_bar.dart';
+import 'library/explore_view.dart';
 import 'routine_detail_screen.dart';
 import 'routine_form_screen.dart';
 
@@ -24,6 +25,7 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
   final _search = TextEditingController();
   String? _category;
   bool _onlyFavorites = false;
+  bool _explore = false;
 
   @override
   void dispose() {
@@ -71,9 +73,10 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
         child: ListView.builder(
           key: const PageStorageKey('routine-library'),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          itemCount: filtered.length + 1,
+          itemCount: _explore ? 2 : filtered.length + 1,
           itemBuilder: (context, index) {
             if (index == 0) return _controls(provider, filtered);
+            if (_explore) return const ExploreView();
             final routine = filtered[index - 1];
             return _RoutineRow(
               routine: routine,
@@ -114,71 +117,95 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _search,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: 'Buscar rutinas',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _search.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Limpiar búsqueda',
-                    onPressed: () => setState(_search.clear),
-                    icon: const Icon(Icons.close),
-                  ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        FilterChipBar(
-          chips: [
-            FilterChipSpec(
-              label: 'Todas',
-              selected: _category == null && !_onlyFavorites,
-              onTap: _clearFilters,
-            ),
-            FilterChipSpec(
-              label: 'Favoritas',
-              icon: Icons.star_outline,
-              selected: _onlyFavorites,
-              onTap: () => setState(() => _onlyFavorites = !_onlyFavorites),
-            ),
-            for (final category in RoutineCategory.all)
-              FilterChipSpec(
-                label: category,
-                selected: _category == category,
-                onTap: () => setState(
-                  () => _category = _category == category ? null : category,
-                ),
-              ),
-          ],
-        ),
         const SizedBox(height: 12),
-        if (provider.error != null)
-          LoadNotice(
-            message: 'No se pudieron actualizar las rutinas.',
-            onRetry: provider.load,
-          )
-        else if (provider.isLoading && provider.routines.isEmpty)
-          const Center(child: CircularProgressIndicator())
-        else if (provider.routines.isEmpty)
-          const EmptyState(
-            icon: Icons.fitness_center,
-            title: 'Aún no tienes rutinas',
-            message: 'Aquí aparecerán tus rutinas guardadas.',
-          )
-        else if (filtered.isEmpty)
-          EmptyState(
-            icon: Icons.search_off,
-            title: 'Sin resultados',
-            message: 'Prueba con otra búsqueda o cambia los filtros.',
-            actionLabel: 'Limpiar filtros',
-            onAction: _clearFilters,
-          ),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(
+              value: false,
+              label: Text('Mis rutinas'),
+              icon: Icon(Icons.list_alt),
+            ),
+            ButtonSegment(
+              value: true,
+              label: Text('Explorar'),
+              icon: Icon(Icons.travel_explore),
+            ),
+          ],
+          selected: {_explore},
+          onSelectionChanged: (v) => setState(() => _explore = v.first),
+        ),
+        const SizedBox(height: 16),
+        if (!_explore) ..._listControls(provider, filtered),
       ],
     );
   }
+
+  List<Widget> _listControls(
+    RoutineProvider provider,
+    List<Routine> filtered,
+  ) => [
+    TextField(
+      controller: _search,
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(
+        labelText: 'Buscar rutinas',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: _search.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Limpiar búsqueda',
+                onPressed: () => setState(_search.clear),
+                icon: const Icon(Icons.close),
+              ),
+      ),
+    ),
+    const SizedBox(height: 8),
+    FilterChipBar(
+      chips: [
+        FilterChipSpec(
+          label: 'Todas',
+          selected: _category == null && !_onlyFavorites,
+          onTap: _clearFilters,
+        ),
+        FilterChipSpec(
+          label: 'Favoritas',
+          icon: Icons.star_outline,
+          selected: _onlyFavorites,
+          onTap: () => setState(() => _onlyFavorites = !_onlyFavorites),
+        ),
+        for (final category in RoutineCategory.all)
+          FilterChipSpec(
+            label: category,
+            selected: _category == category,
+            onTap: () => setState(
+              () => _category = _category == category ? null : category,
+            ),
+          ),
+      ],
+    ),
+    const SizedBox(height: 12),
+    if (provider.error != null)
+      LoadNotice(
+        message: 'No se pudieron actualizar las rutinas.',
+        onRetry: provider.load,
+      )
+    else if (provider.isLoading && provider.routines.isEmpty)
+      const Center(child: CircularProgressIndicator())
+    else if (provider.routines.isEmpty)
+      const EmptyState(
+        icon: Icons.fitness_center,
+        title: 'Aún no tienes rutinas',
+        message: 'Aquí aparecerán tus rutinas guardadas.',
+      )
+    else if (filtered.isEmpty)
+      EmptyState(
+        icon: Icons.search_off,
+        title: 'Sin resultados',
+        message: 'Prueba con otra búsqueda o cambia los filtros.',
+        actionLabel: 'Limpiar filtros',
+        onAction: _clearFilters,
+      ),
+  ];
 }
 
 class _RoutineRow extends StatelessWidget {

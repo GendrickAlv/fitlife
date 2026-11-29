@@ -6,6 +6,7 @@ import 'core/theme/app_theme.dart';
 import 'data/database/app_database.dart';
 import 'data/repositories/activity_repository.dart';
 import 'data/repositories/challenge_repository.dart';
+import 'data/repositories/exercise_catalog_repository.dart';
 import 'data/repositories/profile_repository.dart';
 import 'data/repositories/routine_repository.dart';
 import 'data/repositories/step_repository.dart';
@@ -13,6 +14,7 @@ import 'data/repositories/water_repository.dart';
 import 'data/repositories/weight_repository.dart';
 import 'providers/activity_provider.dart';
 import 'providers/challenge_provider.dart';
+import 'providers/exercise_catalog_provider.dart';
 import 'providers/hydration_provider.dart';
 import 'providers/profile_provider.dart';
 import 'providers/routine_provider.dart';
@@ -49,6 +51,10 @@ class FitLifeApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => ChallengeProvider(ChallengeRepository(db))..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) =>
+              ExerciseCatalogProvider(ExerciseCatalogRepository())..load(),
         ),
         ChangeNotifierProvider(
           create: (_) => ProfileProvider(const ProfileRepository())..load(),

@@ -10,6 +10,8 @@ import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fit_life_layout.dart';
 import '../history/activity_form_screen.dart';
 import 'routine_form_screen.dart';
+import '../../providers/exercise_catalog_provider.dart';
+import 'library/exercise_detail_screen.dart';
 
 /// Rutina guardada y acceso al registro de un entrenamiento realizado.
 class RoutineDetailScreen extends StatelessWidget {
@@ -113,10 +115,32 @@ class RoutineDetailScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             for (final exercise in current.exercises) ...[
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(exercise.name, style: theme.textTheme.titleMedium),
-                subtitle: Text(exerciseSummary(exercise)),
+              Builder(
+                builder: (context) {
+                  final id = exercise.catalogExerciseId;
+                  final entry = id == null
+                      ? null
+                      : context.watch<ExerciseCatalogProvider>().byId(id);
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      exercise.name,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    subtitle: Text(exerciseSummary(exercise)),
+                    trailing: entry == null
+                        ? null
+                        : const Icon(Icons.chevron_right),
+                    onTap: entry == null
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  ExerciseDetailScreen(exercise: entry),
+                            ),
+                          ),
+                  );
+                },
               ),
               const Divider(height: 1),
             ],

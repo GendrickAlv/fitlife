@@ -9,16 +9,24 @@ import '../../providers/routine_provider.dart';
 import '../../widgets/fit_life_layout.dart';
 import '../../widgets/app_snack.dart';
 import 'exercise_sheet.dart';
+import '../../data/models/catalog_exercise.dart';
+import 'library/exercise_library_screen.dart';
 import 'form_helpers.dart';
 
 /// Formulario para crear o editar una [Routine].
 ///
-/// Si se pasa [routine] se edita; si no, se crea una nueva.
+/// Si se pasa [routine] se edita; si no, se crea una nueva. [draft] rellena
+/// una rutina nueva (p. ej. copiada de una plantilla) sin guardarla: solo se
+/// escribe en SQLite al pulsar Crear rutina.
 class RoutineFormScreen extends StatefulWidget {
   /// Crea el formulario.
-  const RoutineFormScreen({super.key, this.routine});
+  const RoutineFormScreen({super.key, this.routine, this.draft})
+    : assert(routine == null || draft == null);
 
   final Routine? routine;
+
+  /// Valores iniciales de una rutina nueva.
+  final Routine? draft;
 
   @override
   State<RoutineFormScreen> createState() => _RoutineFormScreenState();
@@ -42,11 +50,13 @@ class _RoutineFormScreenState extends State<RoutineFormScreen> {
   @override
   void initState() {
     super.initState();
-    final r = widget.routine;
+    final r = widget.routine ?? widget.draft;
     _name = TextEditingController(text: r?.name ?? '');
     _description = TextEditingController(text: r?.description ?? '');
     _duration = TextEditingController(
-      text: r?.durationMinutes.toString() ?? '',
+      text: r == null || r.durationMinutes == 0
+          ? ''
+          : r.durationMinutes.toString(),
     );
     _calories = TextEditingController(
       text: r?.estimatedCalories.toString() ?? '',
@@ -66,12 +76,87 @@ class _RoutineFormScreenState extends State<RoutineFormScreen> {
   }
 
   Future<void> _addExercise() async {
-    final e = await ExerciseSheet.show(context);
-    if (e == null) return;
+    final source = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Desde la biblioteca'),
+              subtitle: const Text('Elige uno o varios ejercicios'),
+              onTap: () => Navigator.of(sheet).pop('library'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Ejercicio propio'),
+              subtitle: const Text('Escribe el nombre y los valores'),
+              onTap: () => Navigator.of(sheet).pop('custom'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || source == null) return;
+    if (source == 'custom') {
+      final e = await ExerciseSheet.show(context);
+      if (e == null) return;
+      setState(() {
+        _exercises.add(e);
+        _exercisesError = false;
+      });
+      return;
+    }
+    final inRoutine = {
+      for (final e in _exercises)
+        if (e.catalogExerciseId != null) e.catalogExerciseId!,
+    };
+    final picked = await Navigator.of(context).push<List<CatalogExercise>>(
+      MaterialPageRoute(
+        builder: (_) => ExerciseLibraryScreen(
+          selectionMode: true,
+          alreadyInRoutine: inRoutine,
+        ),
+      ),
+    );
+    if (!mounted || picked == null || picked.isEmpty) return;
+    final added = [for (final c in picked) c.toRoutineExercise()];
     setState(() {
-      _exercises.add(e);
+      _exercises.addAll(added);
       _exercisesError = false;
     });
+    final repeated = picked.where((c) => inRoutine.contains(c.id)).length;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          repeated == 0
+              ? Fmt.plural(
+                  added.length,
+                  'ejercicio añadido',
+                  'ejercicios añadidos',
+                )
+              : '${Fmt.plural(added.length, 'ejercicio añadido', 'ejercicios añadidos')}; '
+                    '$repeated ya estaba en la rutina',
+        ),
+        action: SnackBarAction(
+          label: 'Deshacer',
+          onPressed: () {
+            if (!mounted) return;
+            setState(() {
+              for (final e in added) {
+                final i = _exercises.lastIndexOf(e);
+                if (i >= 0) _exercises.removeAt(i);
+              }
+            });
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _editExercise(int index) async {
@@ -372,14 +457,31 @@ class _ExercisesSection extends StatelessWidget {
   }
 }
 
-/// Resumen legible de un ejercicio: "3 x 12 · 20 kg · descanso 60 s".
+/// Resumen legible de un ejercicio según su tipo de medida:
+/// "3 x 12 · 20 kg · descanso 60 s", "3 x 30 s" o "1 x 2,5 km".
 String exerciseSummary(Exercise e) {
-  final parts = <String>['${e.sets} x ${e.reps}'];
-  if (e.weightKg != null) {
+  final parts = <String>[
+    switch (e.tracking) {
+      ExerciseTracking.repetitions => '${e.sets} x ${e.reps}',
+      ExerciseTracking.duration =>
+        '${e.sets} x ${formatSeconds(e.durationSeconds ?? 0)}',
+      ExerciseTracking.distance =>
+        '${e.sets} x ${Fmt.decimal(e.distanceKm ?? 0, maxDecimals: 2)} km',
+    },
+  ];
+  if (e.weightKg != null && e.tracking == ExerciseTracking.repetitions) {
     parts.add('${Fmt.decimal(e.weightKg!, maxDecimals: 2)} kg');
   }
   if (e.restSeconds != null) {
     parts.add('descanso ${Fmt.integer(e.restSeconds!)} s');
   }
   return parts.join(' · ');
+}
+
+/// "45 s", "2 min" o "1 min 30 s".
+String formatSeconds(int seconds) {
+  if (seconds < 60) return '$seconds s';
+  final m = seconds ~/ 60;
+  final s = seconds % 60;
+  return s == 0 ? '$m min' : '$m min $s s';
 }

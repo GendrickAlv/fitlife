@@ -36,6 +36,9 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
   late final TextEditingController _reps;
   late final TextEditingController _weight;
   late final TextEditingController _rest;
+  late final TextEditingController _seconds;
+  late final TextEditingController _distance;
+  late ExerciseTracking _tracking;
   AutovalidateMode _autovalidate = AutovalidateMode.disabled;
 
   @override
@@ -49,6 +52,16 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
       text: e?.weightKg == null ? '' : FormRules.num(e!.weightKg!),
     );
     _rest = TextEditingController(text: e?.restSeconds?.toString() ?? '');
+    _tracking = e?.tracking ?? ExerciseTracking.repetitions;
+    if (_tracking != ExerciseTracking.repetitions && e?.reps == 0) {
+      _reps.clear();
+    }
+    _seconds = TextEditingController(
+      text: e?.durationSeconds?.toString() ?? '',
+    );
+    _distance = TextEditingController(
+      text: e?.distanceKm == null ? '' : FormRules.num(e!.distanceKm!),
+    );
   }
 
   @override
@@ -58,6 +71,8 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
     _reps.dispose();
     _weight.dispose();
     _rest.dispose();
+    _seconds.dispose();
+    _distance.dispose();
     super.dispose();
   }
 
@@ -72,13 +87,22 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
     final rest = _rest.text.trim().isEmpty
         ? null
         : Validators.parseNumber(_rest.text)!.round();
+    final reps = _tracking == ExerciseTracking.repetitions;
     Navigator.of(context).pop(
       Exercise(
         name: _name.text.trim(),
         sets: Validators.parseNumber(_sets.text)!.round(),
-        reps: Validators.parseNumber(_reps.text)!.round(),
-        weightKg: weight,
+        reps: reps ? Validators.parseNumber(_reps.text)!.round() : 0,
+        weightKg: reps ? weight : null,
         restSeconds: rest,
+        catalogExerciseId: widget.exercise?.catalogExerciseId,
+        tracking: _tracking,
+        durationSeconds: _tracking == ExerciseTracking.duration
+            ? Validators.parseNumber(_seconds.text)!.round()
+            : null,
+        distanceKm: _tracking == ExerciseTracking.distance
+            ? Validators.parseNumber(_distance.text)
+            : null,
       ),
     );
   }
@@ -116,6 +140,26 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
                 },
               ),
               const SizedBox(height: 12),
+              SegmentedButton<ExerciseTracking>(
+                segments: const [
+                  ButtonSegment(
+                    value: ExerciseTracking.repetitions,
+                    label: Text('Repeticiones'),
+                  ),
+                  ButtonSegment(
+                    value: ExerciseTracking.duration,
+                    label: Text('Tiempo'),
+                  ),
+                  ButtonSegment(
+                    value: ExerciseTracking.distance,
+                    label: Text('Distancia'),
+                  ),
+                ],
+                selected: {_tracking},
+                showSelectedIcon: false,
+                onSelectionChanged: (v) => setState(() => _tracking = v.first),
+              ),
+              const SizedBox(height: 12),
               AdaptivePair(
                 first: TextFormField(
                   controller: _sets,
@@ -124,28 +168,55 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
                   decoration: const InputDecoration(labelText: 'Series'),
                   validator: FormRules.intInRange(1, 20),
                 ),
-                second: TextFormField(
-                  controller: _reps,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Reps'),
-                  validator: FormRules.intInRange(1, 100),
-                ),
+                second: switch (_tracking) {
+                  ExerciseTracking.repetitions => TextFormField(
+                    key: const ValueKey('reps'),
+                    controller: _reps,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(labelText: 'Reps'),
+                    validator: FormRules.intInRange(1, 100),
+                  ),
+                  ExerciseTracking.duration => TextFormField(
+                    key: const ValueKey('seconds'),
+                    controller: _seconds,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Segundos por serie',
+                    ),
+                    validator: FormRules.intInRange(5, 3600),
+                  ),
+                  ExerciseTracking.distance => TextFormField(
+                    key: const ValueKey('distance'),
+                    controller: _distance,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Distancia (km)',
+                    ),
+                    validator: Validators.numberInRange(0.1, 100),
+                  ),
+                },
               ),
               const SizedBox(height: 12),
               AdaptivePair(
-                first: TextFormField(
-                  controller: _weight,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Peso (kg)',
-                    helperText: 'Opcional',
-                  ),
-                  validator: FormRules.optionalInRange(0, 500),
-                ),
+                first: _tracking == ExerciseTracking.repetitions
+                    ? TextFormField(
+                        controller: _weight,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'Peso (kg)',
+                          helperText: 'Opcional',
+                        ),
+                        validator: FormRules.optionalInRange(0, 500),
+                      )
+                    : const SizedBox.shrink(),
                 second: TextFormField(
                   controller: _rest,
                   keyboardType: TextInputType.number,
