@@ -118,9 +118,12 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Sesiones por categoría'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('stats-activity')),
+        matching: find.byType(Scrollable),
+      ),
     );
-    expect(find.text('67%'), findsOneWidget);
+    expect(find.text('2 sesiones · 67%'), findsOneWidget);
     await tester.tap(find.text('30 días'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
@@ -138,6 +141,18 @@ void main() {
     expect(find.text('Agua por día'), findsOneWidget);
     expect(find.text('Días con meta'), findsOneWidget);
     expect(find.text('14%'), findsOneWidget);
+    final values = find.text('Ver agua por fecha');
+    await tester.scrollUntilVisible(
+      values,
+      200,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('stats-hydration')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(values);
+    await tester.pumpAndSettle();
+    expect(find.text('2.600 ml'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

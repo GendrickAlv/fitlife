@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/routes.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/profile_provider.dart';
 import '../../widgets/app_snack.dart';
+import '../../widgets/fit_life_layout.dart';
 import '../../widgets/section_header.dart';
 
 /// Pantalla de perfil y ajustes.
@@ -99,9 +101,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  void _changeTheme(ThemeMode mode) {
+  Future<void> _changeTheme(ThemeMode mode) async {
     final provider = context.read<ProfileProvider>();
-    provider.update(provider.profile.copyWith(themeMode: mode));
+    if (_saving || provider.themeMode == mode) return;
+    setState(() => _saving = true);
+    await provider.update(provider.profile.copyWith(themeMode: mode));
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (provider.error != null) {
+      AppSnack.error(context, 'No se pudo guardar el tema.');
+    }
   }
 
   @override
@@ -112,125 +121,151 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     return Scaffold(
       appBar: AppBar(title: const Text('Perfil y ajustes')),
-      body: Form(
-        key: _formKey,
-        autovalidateMode: _autovalidate,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Center(
-              child: CircleAvatar(
-                radius: 44,
-                backgroundColor: theme.colorScheme.primaryContainer,
-                foregroundColor: theme.colorScheme.onPrimaryContainer,
-                child: Text(
-                  _initials(_name.text),
-                  style: theme.textTheme.headlineMedium,
-                ),
+      body: PageWidth(
+        child: Form(
+          key: _formKey,
+          autovalidateMode: _autovalidate,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  ExcludeSemantics(
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 56,
+                        minHeight: 56,
+                      ),
+                      padding: const EdgeInsets.all(8),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        _initials(_name.text),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      'Perfil local',
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              key: const ValueKey('name_field'),
-              controller: _name,
-              maxLength: 30,
-              textInputAction: TextInputAction.next,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Nombre',
-                prefixIcon: Icon(Icons.person_outline),
-                border: OutlineInputBorder(),
+              const SizedBox(height: 20),
+              TextFormField(
+                key: const ValueKey('name_field'),
+                controller: _name,
+                maxLength: 30,
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Nombre',
+                  prefixIcon: Icon(Icons.person_outline),
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) =>
+                    Validators.required(v, 'El nombre') ??
+                    Validators.maxLength(30)(v),
               ),
-              validator: (v) =>
-                  Validators.required(v, 'El nombre') ??
-                  Validators.maxLength(30)(v),
-            ),
-            const SizedBox(height: 12),
-            _NumberField(
-              fieldKey: const ValueKey('height_field'),
-              controller: _height,
-              label: 'Altura',
-              suffix: 'cm',
-              icon: Icons.height,
-              validator: Validators.numberInRange(100, 250),
-            ),
-            const SizedBox(height: 12),
-            _NumberField(
-              fieldKey: const ValueKey('goal_weight_field'),
-              controller: _goalWeight,
-              label: 'Peso objetivo (opcional)',
-              suffix: 'kg',
-              icon: Icons.flag_outlined,
-              validator: _validateGoalWeight,
-            ),
-            const SizedBox(height: 12),
-            _NumberField(
-              fieldKey: const ValueKey('water_field'),
-              controller: _water,
-              label: 'Meta diaria de agua',
-              suffix: 'ml',
-              icon: Icons.water_drop_outlined,
-              validator: Validators.intInRange(500, 6000),
-            ),
-            const SizedBox(height: 12),
-            _NumberField(
-              fieldKey: const ValueKey('steps_field'),
-              controller: _steps,
-              label: 'Meta diaria de pasos',
-              suffix: 'pasos',
-              icon: Icons.directions_walk,
-              validator: Validators.intInRange(1000, 50000),
-            ),
-            const SizedBox(height: 12),
-            _NumberField(
-              fieldKey: const ValueKey('workouts_field'),
-              controller: _workouts,
-              label: 'Meta semanal de entrenamientos',
-              suffix: 'sesiones',
-              icon: Icons.fitness_center,
-              validator: Validators.intInRange(1, 14),
-              action: TextInputAction.done,
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: _saving ? null : _save,
-              icon: const Icon(Icons.save_outlined),
-              label: const Text('Guardar'),
-            ),
-            const SectionHeader(title: 'Tema'),
-            SegmentedButton<ThemeMode>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  icon: Icon(Icons.brightness_auto),
-                  label: Text('Sistema'),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  icon: Icon(Icons.light_mode_outlined),
-                  label: Text('Claro'),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.dark,
-                  icon: Icon(Icons.dark_mode_outlined),
-                  label: Text('Oscuro'),
-                ),
-              ],
-              selected: {themeMode},
-              onSelectionChanged: (s) => _changeTheme(s.first),
-            ),
-            const SectionHeader(title: 'Datos'),
-            Card(
-              child: ListTile(
+              const SizedBox(height: 12),
+              _NumberField(
+                fieldKey: const ValueKey('height_field'),
+                controller: _height,
+                label: 'Altura',
+                suffix: 'cm',
+                icon: Icons.height,
+                validator: Validators.numberInRange(100, 250),
+              ),
+              const SizedBox(height: 12),
+              _NumberField(
+                fieldKey: const ValueKey('goal_weight_field'),
+                controller: _goalWeight,
+                label: 'Peso objetivo (opcional)',
+                suffix: 'kg',
+                icon: Icons.flag_outlined,
+                validator: _validateGoalWeight,
+              ),
+              const SizedBox(height: 12),
+              _NumberField(
+                fieldKey: const ValueKey('water_field'),
+                controller: _water,
+                label: 'Meta diaria de agua',
+                suffix: 'ml',
+                icon: Icons.water_drop_outlined,
+                validator: Validators.intInRange(500, 6000),
+              ),
+              const SizedBox(height: 12),
+              _NumberField(
+                fieldKey: const ValueKey('steps_field'),
+                controller: _steps,
+                label: 'Meta diaria de pasos',
+                suffix: 'pasos',
+                icon: Icons.directions_walk,
+                validator: Validators.intInRange(1000, 50000),
+              ),
+              const SizedBox(height: 12),
+              _NumberField(
+                fieldKey: const ValueKey('workouts_field'),
+                controller: _workouts,
+                label: 'Entrenamientos por semana',
+                suffix: 'sesiones',
+                icon: Icons.fitness_center,
+                validator: Validators.intInRange(1, 14),
+                action: TextInputAction.done,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: const Icon(Icons.save_outlined),
+                label: const Text('Guardar'),
+              ),
+              const SectionHeader(title: 'Tema'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (mode, label) in const [
+                    (ThemeMode.system, 'Sistema'),
+                    (ThemeMode.light, 'Claro'),
+                    (ThemeMode.dark, 'Oscuro'),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: themeMode == mode,
+                      onSelected: _saving ? null : (_) => _changeTheme(mode),
+                    ),
+                ],
+              ),
+              const SectionHeader(title: 'Aplicación'),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.directions_walk_outlined),
+                title: const Text('Sensor de pasos'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).pushNamed(AppRoutes.steps),
+              ),
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.info_outline),
                 title: const Text('Acerca de FitLife'),
                 subtitle: const Text('Versión 1.0.0'),
+                trailing: const Icon(Icons.chevron_right),
                 onTap: () => showAboutDialog(
                   context: context,
                   applicationName: 'FitLife',
                   applicationVersion: '1.0.0',
-                  applicationIcon: const Icon(Icons.favorite, size: 40),
+                  applicationIcon: const ExcludeSemantics(
+                    child: FitLifeMark(symbol: true),
+                  ),
                   children: const [
                     Text(
                       'Aplicación de seguimiento de entrenamientos, peso, '
@@ -239,8 +274,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -274,8 +309,8 @@ class _NumberField extends StatelessWidget {
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       textInputAction: action,
       decoration: InputDecoration(
-        labelText: label,
-        suffixText: suffix,
+        label: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
+        helperText: suffix,
         prefixIcon: Icon(icon),
         border: const OutlineInputBorder(),
       ),

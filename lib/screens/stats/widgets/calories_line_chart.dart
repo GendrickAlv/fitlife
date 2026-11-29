@@ -35,6 +35,9 @@ class CaloriesLineChart extends StatelessWidget {
               icon: Icons.local_fire_department_outlined,
             )
           : LineChart(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 150),
               LineChartData(
                 minY: 0,
                 maxY: maxY,
@@ -68,12 +71,13 @@ class CaloriesLineChart extends StatelessWidget {
                     ],
                     isCurved: true,
                     preventCurveOverShooting: true,
-                    color: AppColors.calories,
+                    color: AppColors.of(context).training.accent,
                     barWidth: 3,
                     dotData: FlDotData(show: days.length <= 7),
                     belowBarData: BarAreaData(
                       show: true,
-                      color: AppColors.calories.withValues(alpha: 0.15),
+                      color: AppColors.of(context).training.accent
+                          .withValues(alpha: 0.15),
                     ),
                   ),
                 ],

@@ -7,6 +7,7 @@ import '../../core/utils/validators.dart';
 import '../../data/models/activity.dart';
 import '../../data/models/routine.dart';
 import '../../providers/activity_provider.dart';
+import '../../widgets/fit_life_layout.dart';
 import '../../widgets/app_snack.dart';
 import '../routines/form_helpers.dart';
 import 'feeling.dart';
@@ -17,10 +18,16 @@ import 'feeling.dart';
 /// con los datos de la rutina; si no, se crea una actividad vacía.
 class ActivityFormScreen extends StatefulWidget {
   /// Crea el formulario.
-  const ActivityFormScreen({super.key, this.activity, this.fromRoutine});
+  const ActivityFormScreen({
+    super.key,
+    this.activity,
+    this.fromRoutine,
+    this.initialDate,
+  });
 
   final Activity? activity;
   final Routine? fromRoutine;
+  final DateTime? initialDate;
 
   @override
   State<ActivityFormScreen> createState() => _ActivityFormScreenState();
@@ -56,7 +63,7 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
     );
     _notes = TextEditingController(text: a?.notes ?? '');
     _category = a?.category ?? r?.category ?? RoutineCategory.all.first;
-    _date = a?.date ?? DateTime.now();
+    _date = a?.date ?? widget.initialDate ?? DateTime.now();
     _feeling = a?.feeling ?? 3;
     _routineId = a?.routineId ?? r?.id;
   }
@@ -159,119 +166,115 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
       appBar: AppBar(
         title: Text(_isEditing ? 'Editar actividad' : 'Registrar actividad'),
       ),
-      body: Form(
-        key: _formKey,
-        autovalidateMode: _autovalidate,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _title,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Título',
-                prefixIcon: Icon(Icons.title),
-              ),
-              validator: (v) => Validators.required(v, 'El título'),
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Categoría',
-                prefixIcon: Icon(Icons.category_outlined),
-              ),
-              items: [
-                for (final c in RoutineCategory.all)
-                  DropdownMenuItem(
-                    value: c,
-                    child: Row(
-                      children: [
-                        Icon(
-                          CategoryStyle.icon(c),
-                          size: 20,
-                          color: CategoryStyle.color(c),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(c),
-                      ],
-                    ),
-                  ),
-              ],
-              onChanged: (v) => setState(() => _category = v ?? _category),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _duration,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Duración (min)',
-                      prefixIcon: Icon(Icons.timer_outlined),
-                    ),
-                    validator: FormRules.intInRange(1, 600),
-                  ),
+      body: PageWidth(
+        child: Form(
+          key: _formKey,
+          autovalidateMode: _autovalidate,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              TextFormField(
+                controller: _title,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Título',
+                  prefixIcon: Icon(Icons.title),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _calories,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Calorías (kcal)',
-                      prefixIcon: Icon(Icons.local_fire_department_outlined),
-                    ),
-                    validator: FormRules.intInRange(0, 5000),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _DateTimeRow(
-              date: _date,
-              errorText: _dateError,
-              onPickDate: _pickDate,
-              onPickTime: _pickTime,
-            ),
-            const SizedBox(height: 20),
-            Text('¿Cómo te sentiste?', style: _labelStyle(context)),
-            const SizedBox(height: 8),
-            _FeelingSelector(
-              value: _feeling,
-              onChanged: (v) => setState(() => _feeling = v),
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _notes,
-              maxLines: 3,
-              maxLength: 300,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Notas (opcional)',
-                alignLabelWithHint: true,
-                prefixIcon: Icon(Icons.notes),
+                validator: (v) => Validators.required(v, 'El título'),
               ),
-              validator: Validators.maxLength(300),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _saving ? null : _save,
-              icon: _saving
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save_outlined),
-              label: Text(_isEditing ? 'Guardar cambios' : 'Guardar actividad'),
-            ),
-          ],
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: _category,
+                isExpanded: true,
+                itemHeight: null,
+                decoration: const InputDecoration(
+                  labelText: 'Categoría',
+                  prefixIcon: Icon(Icons.category_outlined),
+                ),
+                items: [
+                  for (final c in RoutineCategory.all)
+                    DropdownMenuItem(
+                      value: c,
+                      child: Row(
+                        children: [
+                          Icon(
+                            CategoryStyle.icon(c),
+                            size: 20,
+                            color: CategoryStyle.color(context, c),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(c)),
+                        ],
+                      ),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _category = v ?? _category),
+              ),
+              const SizedBox(height: 16),
+              AdaptivePair(
+                first: TextFormField(
+                  controller: _duration,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Duración (min)',
+                  ),
+                  validator: FormRules.intInRange(1, 600),
+                ),
+                second: TextFormField(
+                  controller: _calories,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Calorías (kcal)',
+                    helperText: 'Estimadas',
+                  ),
+                  validator: FormRules.intInRange(0, 5000),
+                ),
+              ),
+              const SizedBox(height: 16),
+              _DateTimeRow(
+                date: _date,
+                errorText: _dateError,
+                onPickDate: _pickDate,
+                onPickTime: _pickTime,
+              ),
+              const SizedBox(height: 20),
+              Text('¿Cómo te sentiste?', style: _labelStyle(context)),
+              const SizedBox(height: 8),
+              _FeelingSelector(
+                value: _feeling,
+                onChanged: (v) => setState(() => _feeling = v),
+              ),
+              const SizedBox(height: 20),
+              TextFormField(
+                controller: _notes,
+                maxLines: 3,
+                maxLength: 300,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Notas (opcional)',
+                  alignLabelWithHint: true,
+                  prefixIcon: Icon(Icons.notes),
+                ),
+                validator: Validators.maxLength(300),
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: _saving
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(
+                  _isEditing ? 'Guardar cambios' : 'Guardar actividad',
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -307,26 +310,17 @@ class _DateTimeRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: OutlinedButton.icon(
-                onPressed: onPickDate,
-                icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                label: Text(Fmt.date(date), overflow: TextOverflow.ellipsis),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: OutlinedButton.icon(
-                onPressed: onPickTime,
-                icon: const Icon(Icons.schedule, size: 18),
-                label: Text('$hh:$mm'),
-              ),
-            ),
-          ],
+        AdaptivePair(
+          first: OutlinedButton.icon(
+            onPressed: onPickDate,
+            icon: const Icon(Icons.calendar_today_outlined, size: 18),
+            label: Text('Fecha · ${Fmt.date(date)}'),
+          ),
+          second: OutlinedButton.icon(
+            onPressed: onPickTime,
+            icon: const Icon(Icons.schedule, size: 18),
+            label: Text('Hora · $hh:$mm'),
+          ),
         ),
         if (errorText != null)
           Padding(
@@ -350,35 +344,15 @@ class _FeelingSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
       children: [
         for (var i = 1; i <= 5; i++)
-          Expanded(
-            child: Column(
-              children: [
-                IconButton.filledTonal(
-                  tooltip: FeelingStyle.label(i),
-                  isSelected: i == value,
-                  style: IconButton.styleFrom(
-                    backgroundColor: i == value
-                        ? scheme.primary
-                        : scheme.surfaceContainerHighest,
-                    foregroundColor: i == value
-                        ? scheme.onPrimary
-                        : scheme.onSurfaceVariant,
-                  ),
-                  onPressed: () => onChanged(i),
-                  icon: Icon(FeelingStyle.icon(i)),
-                ),
-                Text(
-                  FeelingStyle.label(i),
-                  style: Theme.of(context).textTheme.labelSmall,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+          ChoiceChip(
+            label: Text(FeelingStyle.label(i)),
+            selected: i == value,
+            onSelected: (_) => onChanged(i),
           ),
       ],
     );

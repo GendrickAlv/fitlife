@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/routes.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
 import '../../providers/activity_provider.dart';
 import '../../providers/hydration_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/weight_provider.dart';
+import '../../widgets/chart_values.dart';
+import '../../widgets/fit_life_layout.dart';
 import 'stats_metrics.dart';
 import 'widgets/activity_minutes_chart.dart';
 import 'widgets/calories_line_chart.dart';
@@ -16,9 +18,8 @@ import 'widgets/hydration_bar_chart.dart';
 import 'widgets/summary_tiles.dart';
 import 'widgets/weight_line_chart.dart';
 
-/// Pantalla "Progreso": gráficos de actividad, peso e hidratación.
+/// Evolución por período con datos de cada gráfico disponibles como texto.
 class StatsScreen extends StatefulWidget {
-  /// Crea la pantalla.
   const StatsScreen({super.key});
 
   @override
@@ -37,6 +38,8 @@ class _StatsScreenState extends State<StatsScreen> {
         appBar: AppBar(
           title: const Text('Progreso'),
           bottom: const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(text: 'Actividad'),
               Tab(text: 'Peso'),
@@ -44,32 +47,46 @@ class _StatsScreenState extends State<StatsScreen> {
             ],
           ),
         ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment(value: 7, label: Text('7 días')),
-                    ButtonSegment(value: 30, label: Text('30 días')),
+        body: PageWidth(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: [
+                    for (final period in [7, 30])
+                      ChoiceChip(
+                        label: Text('$period días'),
+                        selected: _period == period,
+                        onSelected: (_) => setState(() => _period = period),
+                      ),
+                    TextButton(
+                      onPressed: () =>
+                          Navigator.of(context).pushNamed(AppRoutes.challenges),
+                      child: const Text('Ver retos'),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          Navigator.of(context).pushNamed(AppRoutes.steps),
+                      child: const Text('Ver pasos'),
+                    ),
                   ],
-                  selected: {_period},
-                  onSelectionChanged: (s) => setState(() => _period = s.first),
                 ),
               ),
-            ),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _ActivityTab(days: days),
-                  _WeightTab(days: days),
-                  _HydrationTab(days: days),
-                ],
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _ActivityTab(days: days),
+                    _WeightTab(days: days),
+                    _HydrationTab(days: days),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -89,47 +106,55 @@ class _ActivityTab extends StatelessWidget {
     final inPeriod = activitiesInPeriod(provider.activities, days);
     final minutesMap = provider.minutesPerDay(days.length);
     final kcalMap = provider.caloriesPerDay(days.length);
-    final minutes = [for (final d in days) minutesMap[d] ?? 0];
-    final kcal = [for (final d in days) kcalMap[d] ?? 0];
-    final totalMin = inPeriod.fold<int>(0, (s, a) => s + a.durationMinutes);
-    final totalKcal = inPeriod.fold<int>(0, (s, a) => s + a.calories);
-    final avg = inPeriod.isEmpty ? 0 : totalMin / inPeriod.length;
+    final minutes = [for (final day in days) minutesMap[day] ?? 0];
+    final kcal = [for (final day in days) kcalMap[day] ?? 0];
+    final totalMin = minutes.fold(0, (sum, value) => sum + value);
+    final totalKcal = kcal.fold(0, (sum, value) => sum + value);
     return ListView(
       key: const PageStorageKey('stats-activity'),
       padding: _tabPadding,
       children: [
-        SummaryTiles(
-          items: [
-            SummaryItem(
-              Icons.event_available_outlined,
-              'Sesiones',
-              '${inPeriod.length}',
+        if (provider.error != null)
+          LoadNotice(
+            message: 'No se pudieron actualizar las actividades.',
+            onRetry: provider.load,
+          )
+        else if (provider.isLoading && provider.activities.isEmpty)
+          const Center(child: CircularProgressIndicator()),
+        if ((!provider.isLoading && provider.error == null) ||
+            provider.activities.isNotEmpty) ...[
+          if (inPeriod.isNotEmpty) ...[
+            SummaryTiles(
+              items: [
+                SummaryItem('Sesiones', Fmt.integer(inPeriod.length)),
+                SummaryItem('Minutos', Fmt.integer(totalMin)),
+                SummaryItem('kcal estimadas', Fmt.integer(totalKcal)),
+                SummaryItem(
+                  'Min por sesión',
+                  Fmt.integer(totalMin / inPeriod.length),
+                ),
+              ],
             ),
-            SummaryItem(
-              Icons.timer_outlined,
-              'Minutos',
-              Fmt.integer(totalMin),
-              color: AppColors.minutes,
-            ),
-            SummaryItem(
-              Icons.local_fire_department_outlined,
-              'Kilocalorías',
-              Fmt.integer(totalKcal),
-              color: AppColors.calories,
-            ),
-            SummaryItem(
-              Icons.speed_outlined,
-              'Min por sesión',
-              Fmt.integer(avg),
-            ),
+            const SizedBox(height: 12),
           ],
-        ),
-        const SizedBox(height: 12),
-        ActivityMinutesChart(days: days, minutes: minutes),
-        const SizedBox(height: 12),
-        CaloriesLineChart(days: days, calories: kcal),
-        const SizedBox(height: 12),
-        CategoryPieChart(counts: sessionsByCategory(inPeriod)),
+          ActivityMinutesChart(days: days, minutes: minutes),
+          const SizedBox(height: 12),
+          CaloriesLineChart(days: days, calories: kcal),
+          if (inPeriod.isNotEmpty)
+            ChartValues(
+              label: 'Ver minutos y calorías por fecha',
+              values: [
+                for (final (index, date) in days.indexed)
+                  (
+                    label: Fmt.date(date),
+                    value:
+                        '${Fmt.integer(minutes[index])} min · ${Fmt.integer(kcal[index])} kcal estimadas',
+                  ),
+              ],
+            ),
+          const SizedBox(height: 12),
+          CategoryPieChart(counts: sessionsByCategory(inPeriod)),
+        ],
       ],
     );
   }
@@ -142,50 +167,76 @@ class _WeightTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final entries = context.watch<WeightProvider>().entries;
-    final goal = context.select<ProfileProvider, double?>(
-      (p) => p.profile.goalWeightKg,
-    );
-    // Entradas ordenadas DESC: el primer registro de cada día es el último.
+    final provider = context.watch<WeightProvider>();
+    final pref = context.watch<ProfileProvider>();
+    final target = pref.profile.goalWeightKg;
+    final goal =
+        !pref.isLoading &&
+            pref.error == null &&
+            target != null &&
+            target.isFinite &&
+            target > 0
+        ? target
+        : null;
     final perDay = <DateTime, double>{};
-    for (final e in entries) {
-      perDay.putIfAbsent(DateUtilsX.startOfDay(e.date), () => e.weightKg);
+    for (final entry in provider.entries) {
+      if (entry.weightKg.isFinite && entry.weightKg > 0) {
+        perDay.putIfAbsent(
+          DateUtilsX.startOfDay(entry.date),
+          () => entry.weightKg,
+        );
+      }
     }
-    final weights = [for (final d in days) perDay[d]];
+    final weights = [for (final day in days) perDay[day]];
     final values = weights.whereType<double>().toList();
-    final items = values.isEmpty
-        ? const <SummaryItem>[]
-        : [
-            SummaryItem(
-              Icons.arrow_downward,
-              'Mínimo',
-              Fmt.kg(values.reduce((a, b) => a < b ? a : b)),
-              color: AppColors.weight,
-            ),
-            SummaryItem(
-              Icons.arrow_upward,
-              'Máximo',
-              Fmt.kg(values.reduce((a, b) => a > b ? a : b)),
-              color: AppColors.weight,
-            ),
-            SummaryItem(
-              Icons.functions,
-              'Promedio',
-              Fmt.kg(values.reduce((a, b) => a + b) / values.length),
-              color: AppColors.weight,
-            ),
-            if (goal != null)
-              SummaryItem(Icons.flag_outlined, 'Objetivo', Fmt.kg(goal)),
-          ];
     return ListView(
       key: const PageStorageKey('stats-weight'),
       padding: _tabPadding,
       children: [
-        if (items.isNotEmpty) ...[
-          SummaryTiles(items: items),
-          const SizedBox(height: 12),
+        if (provider.error != null)
+          LoadNotice(
+            message: 'No se pudieron actualizar las mediciones.',
+            onRetry: provider.load,
+          )
+        else if (provider.isLoading && provider.entries.isEmpty)
+          const Center(child: CircularProgressIndicator()),
+        if ((!provider.isLoading && provider.error == null) ||
+            provider.entries.isNotEmpty) ...[
+          if (values.isNotEmpty) ...[
+            SummaryTiles(
+              items: [
+                SummaryItem(
+                  'Mínimo',
+                  Fmt.kg(values.reduce((a, b) => a < b ? a : b)),
+                ),
+                SummaryItem(
+                  'Máximo',
+                  Fmt.kg(values.reduce((a, b) => a > b ? a : b)),
+                ),
+                SummaryItem(
+                  'Promedio',
+                  Fmt.kg(values.reduce((a, b) => a + b) / values.length),
+                ),
+                if (goal != null) SummaryItem('Meta personal', Fmt.kg(goal)),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+          WeightLineChart(days: days, weights: weights, goalKg: goal),
+          if (values.isNotEmpty)
+            ChartValues(
+              label: 'Ver mediciones por fecha',
+              values: [
+                for (final (index, date) in days.indexed)
+                  (
+                    label: Fmt.date(date),
+                    value: weights[index] == null
+                        ? 'Sin medición'
+                        : Fmt.kg(weights[index]!),
+                  ),
+              ],
+            ),
         ],
-        WeightLineChart(days: days, weights: weights, goalKg: goal),
       ],
     );
   }
@@ -199,34 +250,47 @@ class _HydrationTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<HydrationProvider>();
-    final goal = context.select<ProfileProvider, int>(
-      (p) => p.profile.dailyWaterGoalMl,
-    );
-    final totals = [for (final d in days) provider.totalForDay(d)];
-    final reached = totals.where((t) => t >= goal).length;
-    final avg = totals.fold<int>(0, (s, t) => s + t) / days.length;
+    final pref = context.watch<ProfileProvider>();
+    final goal = !pref.isLoading && pref.error == null
+        ? pref.profile.dailyWaterGoalMl
+        : 0;
+    final totals = [for (final day in days) provider.totalForDay(day)];
+    final avg = totals.fold(0, (sum, value) => sum + value) / days.length;
+    final reached = totals.where((value) => value >= goal).length;
     return ListView(
       key: const PageStorageKey('stats-hydration'),
       padding: _tabPadding,
       children: [
-        SummaryTiles(
-          items: [
-            SummaryItem(
-              Icons.check_circle_outline,
-              'Días con meta',
-              '${(reached * 100 / days.length).round()}%',
-              color: AppColors.steps,
+        if (provider.error != null)
+          LoadNotice(
+            message: 'No se pudo actualizar la hidratación.',
+            onRetry: provider.load,
+          )
+        else if (provider.isLoading && provider.entries.isEmpty)
+          const Center(child: CircularProgressIndicator()),
+        if ((!provider.isLoading && provider.error == null) ||
+            provider.entries.isNotEmpty) ...[
+          SummaryTiles(
+            items: [
+              SummaryItem('Promedio diario', Fmt.ml(avg.round())),
+              if (goal > 0)
+                SummaryItem(
+                  'Días con meta',
+                  '${(reached * 100 / days.length).round()}%',
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          HydrationBarChart(days: days, totalsMl: totals, goalMl: goal),
+          if (totals.any((value) => value > 0))
+            ChartValues(
+              label: 'Ver agua por fecha',
+              values: [
+                for (final (index, date) in days.indexed)
+                  (label: Fmt.date(date), value: Fmt.ml(totals[index])),
+              ],
             ),
-            SummaryItem(
-              Icons.water_drop_outlined,
-              'Promedio diario',
-              Fmt.ml(avg.round()),
-              color: AppColors.water,
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        HydrationBarChart(days: days, totalsMl: totals, goalMl: goal),
+        ],
       ],
     );
   }

@@ -6,23 +6,29 @@ import '../../core/utils/validators.dart';
 import '../../data/models/water_entry.dart';
 import '../../providers/hydration_provider.dart';
 import '../../widgets/app_snack.dart';
+import '../../widgets/fit_life_layout.dart';
 
 /// Hoja inferior para registrar (o editar si se pasa [entry]) una toma de agua.
 class WaterFormSheet extends StatefulWidget {
   /// Crea el formulario.
-  const WaterFormSheet({super.key, this.entry});
+  const WaterFormSheet({super.key, this.entry, this.initialDate});
 
   /// Registro a editar; null para crear uno nuevo.
   final WaterEntry? entry;
+  final DateTime? initialDate;
 
   /// Muestra la hoja como modal.
-  static Future<void> show(BuildContext context, {WaterEntry? entry}) {
+  static Future<void> show(
+    BuildContext context, {
+    WaterEntry? entry,
+    DateTime? initialDate,
+  }) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (_) => WaterFormSheet(entry: entry),
+      builder: (_) => WaterFormSheet(entry: entry, initialDate: initialDate),
     );
   }
 
@@ -45,7 +51,7 @@ class _WaterFormSheetState extends State<WaterFormSheet> {
     super.initState();
     final e = widget.entry;
     _amount = TextEditingController(text: e?.amountMl.toString() ?? '');
-    _date = e?.date ?? DateTime.now();
+    _date = e?.date ?? widget.initialDate ?? DateTime.now();
   }
 
   @override
@@ -161,26 +167,19 @@ class _WaterFormSheetState extends State<WaterFormSheet> {
               validator: Validators.intInRange(50, 5000),
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _PickerField(
-                    label: 'Fecha',
-                    icon: Icons.event_outlined,
-                    value: Fmt.date(_date),
-                    onTap: _pickDate,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _PickerField(
-                    label: 'Hora',
-                    icon: Icons.schedule,
-                    value: TimeOfDay.fromDateTime(_date).format(context),
-                    onTap: _pickTime,
-                  ),
-                ),
-              ],
+            AdaptivePair(
+              first: _PickerField(
+                label: 'Fecha',
+                icon: Icons.event_outlined,
+                value: Fmt.date(_date),
+                onTap: _pickDate,
+              ),
+              second: _PickerField(
+                label: 'Hora',
+                icon: Icons.schedule,
+                value: TimeOfDay.fromDateTime(_date).format(context),
+                onTap: _pickTime,
+              ),
             ),
             if (_dateError != null)
               Padding(
@@ -202,6 +201,10 @@ class _WaterFormSheetState extends State<WaterFormSheet> {
                     )
                   : const Icon(Icons.check),
               label: const Text('Guardar'),
+            ),
+            TextButton(
+              onPressed: _saving ? null : () => Navigator.of(context).pop(),
+              child: const Text('Cancelar'),
             ),
           ],
         ),
@@ -230,7 +233,7 @@ class _PickerField extends StatelessWidget {
       onTap: onTap,
       child: InputDecorator(
         decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
-        child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis),
+        child: Text(value),
       ),
     );
   }

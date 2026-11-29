@@ -39,6 +39,9 @@ class HydrationBarChart extends StatelessWidget {
               icon: Icons.water_drop_outlined,
             )
           : BarChart(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 150),
               BarChartData(
                 maxY: top * 1.15,
                 gridData: gridFor(context),
@@ -80,8 +83,8 @@ class HydrationBarChart extends StatelessWidget {
                         BarChartRodData(
                           toY: totalsMl[i].toDouble(),
                           color: totalsMl[i] >= goalMl
-                              ? AppColors.steps
-                              : AppColors.water,
+                              ? AppColors.of(context).steps.accent
+                              : AppColors.of(context).water.accent,
                           width: thin ? 5 : 16,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(4),

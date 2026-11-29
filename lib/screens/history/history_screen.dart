@@ -3,22 +3,30 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
+import '../../core/routes.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/activity.dart';
 import '../../providers/activity_provider.dart';
 import '../../widgets/app_snack.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/fit_life_layout.dart';
 import '../routines/filter_chip_bar.dart';
 import 'activity_form_screen.dart';
-import 'feeling.dart';
 
-/// Periodo de filtrado del historial.
-enum HistoryPeriod { week, month, all }
+enum HistoryPeriod {
+  week('Semana'),
+  month('Mes'),
+  all('Todo');
 
-/// Historial de actividades agrupado por día, con filtros y resumen.
+  const HistoryPeriod(this.label);
+  final String label;
+}
+
+/// Registro de actividades, con acceso a los listados de peso y agua.
 class HistoryScreen extends StatefulWidget {
-  /// Crea la pantalla.
   const HistoryScreen({super.key});
 
   @override
@@ -28,9 +36,7 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   HistoryPeriod _period = HistoryPeriod.week;
   String? _category;
-
-  /// Ids ocultos mientras se completa el borrado (evita Dismissible huérfano).
-  final Set<int> _hidden = {};
+  final _pendingDeletes = <int>{};
 
   void _openForm([Activity? activity]) {
     Navigator.of(context).push(
@@ -42,32 +48,51 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   List<Activity> _filter(List<Activity> all) {
     final now = DateTime.now();
-    final DateTime? from = switch (_period) {
+    final from = switch (_period) {
       HistoryPeriod.week => DateUtilsX.startOfWeek(now),
       HistoryPeriod.month => DateTime(now.year, now.month),
       HistoryPeriod.all => null,
     };
-    return all.where((a) {
-      if (a.id != null && _hidden.contains(a.id)) return false;
-      if (_category != null && a.category != _category) return false;
-      if (from != null && a.date.isBefore(from)) return false;
-      return true;
-    }).toList();
+    final end = DateUtilsX.endOfDayExclusive(now);
+    return all
+        .where(
+          (activity) =>
+              (_category == null || activity.category == _category) &&
+              (from == null ||
+                  (!activity.date.isBefore(from) &&
+                      activity.date.isBefore(end))),
+        )
+        .toList();
   }
 
-  Future<void> _delete(Activity a) async {
-    final id = a.id;
-    if (id == null) return;
+  Future<void> _delete(Activity activity, {bool confirm = false}) async {
+    final id = activity.id;
+    if (id == null || _pendingDeletes.contains(id)) return;
+    if (confirm) {
+      final confirmed = await ConfirmDialog.show(
+        context,
+        'Eliminar actividad',
+        '¿Eliminar «${activity.title}» del registro?',
+      );
+      if (!mounted || !confirmed || _pendingDeletes.contains(id)) return;
+    }
     final provider = context.read<ActivityProvider>();
-    setState(() => _hidden.add(id));
+    _pendingDeletes.add(id);
     await provider.delete(id);
+    _pendingDeletes.remove(id);
     if (!mounted) return;
-    setState(() => _hidden.remove(id));
+    if (provider.error != null) {
+      AppSnack.error(
+        context,
+        'No se pudo confirmar el cambio. Recarga el registro.',
+      );
+      return;
+    }
     AppSnack.action(
       context,
       'Actividad eliminada',
       label: 'Deshacer',
-      onPressed: () => provider.add(a),
+      onPressed: () => provider.add(activity),
     );
   }
 
@@ -76,207 +101,185 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final provider = context.watch<ActivityProvider>();
     final all = provider.activities;
     final items = _filter(all);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Historial')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openForm,
-        icon: const Icon(Icons.add),
-        label: const Text('Registrar actividad'),
-      ),
-      body: provider.isLoading && all.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                _PeriodSelector(
-                  period: _period,
-                  onChanged: (p) => setState(() => _period = p),
-                ),
-                FilterChipBar(
-                  chips: [
-                    FilterChipSpec(
-                      label: 'Todas',
-                      selected: _category == null,
-                      onTap: () => setState(() => _category = null),
-                    ),
-                    for (final c in RoutineCategory.all)
-                      FilterChipSpec(
-                        label: c,
-                        selected: _category == c,
-                        onTap: () => setState(
-                          () => _category = _category == c ? null : c,
-                        ),
-                      ),
-                  ],
-                ),
-                _SummaryRow(activities: items),
-                Expanded(child: _list(all, items)),
-              ],
-            ),
-    );
-  }
-
-  Widget _list(List<Activity> all, List<Activity> items) {
-    if (all.isEmpty) {
-      return EmptyState(
-        icon: Icons.history,
-        title: 'Sin actividades',
-        message: 'Registra tu primer entrenamiento para ver tu historial.',
-        actionLabel: 'Registrar actividad',
-        onAction: _openForm,
-      );
-    }
-    if (items.isEmpty) {
-      return const EmptyState(
-        icon: Icons.filter_alt_off_outlined,
-        title: 'Sin resultados',
-        message: 'No hay actividades con estos filtros.',
-      );
-    }
     final rows = _buildRows(items);
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 96),
-      itemCount: rows.length,
-      itemBuilder: (context, i) {
-        final row = rows[i];
-        if (row is DateTime) return _DayHeader(day: row);
-        final a = row as Activity;
-        return _ActivityTile(
-          key: ValueKey('activity-${a.id}'),
-          activity: a,
-          onTap: () => _openForm(a),
-          onDismissed: () => _delete(a),
-        );
-      },
+    return Scaffold(
+      appBar: AppBar(title: const Text('Registro')),
+      body: PageWidth(
+        child: ListView.builder(
+          key: const PageStorageKey('activity-history'),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          itemCount: rows.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0) return _header(provider, items, all.isEmpty);
+            final item = rows[index - 1];
+            if (item is DateTime) return _DayHeader(day: item);
+            final entry = item as Activity;
+            return _ActivityTile(
+              key: ValueKey('activity-${entry.id}'),
+              activity: entry,
+              onTap: () => _openForm(entry),
+              onDismiss: () => _delete(entry),
+              onDelete: () => _delete(entry, confirm: true),
+            );
+          },
+        ),
+      ),
     );
   }
 
-  /// Intercala cabeceras de día (DateTime) y actividades.
+  Widget _header(
+    ActivityProvider provider,
+    List<Activity> items,
+    bool noActivities,
+  ) {
+    final theme = Theme.of(context);
+    final editingFilter = _category != null || _period != HistoryPeriod.week;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Semantics(
+              selected: true,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: Text('Actividad', style: theme.textTheme.titleMedium),
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.weight),
+              child: const Text('Peso'),
+            ),
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.hydration),
+              child: const Text('Agua'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _openForm,
+          icon: const Icon(Icons.add),
+          label: const Text('Registrar actividad'),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final period in HistoryPeriod.values)
+              ChoiceChip(
+                label: Text(period.label),
+                selected: _period == period,
+                onSelected: (_) => setState(() => _period = period),
+              ),
+          ],
+        ),
+        FilterChipBar(
+          chips: [
+            FilterChipSpec(
+              label: 'Todas',
+              selected: _category == null,
+              onTap: () => setState(() => _category = null),
+            ),
+            for (final category in RoutineCategory.all)
+              FilterChipSpec(
+                label: category,
+                selected: _category == category,
+                onTap: () => setState(
+                  () => _category = _category == category ? null : category,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (provider.error != null)
+          LoadNotice(
+            message: 'No se pudo actualizar el historial.',
+            onRetry: provider.load,
+          )
+        else if (provider.isLoading && noActivities)
+          const Center(child: CircularProgressIndicator())
+        else if (noActivities)
+          const EmptyState(
+            icon: Icons.history,
+            title: 'Sin actividades',
+            message: 'Tus actividades registradas aparecerán aquí.',
+          )
+        else if (items.isEmpty)
+          EmptyState(
+            icon: Icons.filter_alt_off_outlined,
+            title: 'Sin resultados',
+            message: 'No hay actividades con estos filtros.',
+            actionLabel: editingFilter ? 'Limpiar filtros' : 'Ver todas',
+            onAction: () => setState(() {
+              _period = HistoryPeriod.all;
+              _category = null;
+            }),
+          )
+        else
+          _ActivityTotals(activities: items),
+      ],
+    );
+  }
+
   List<Object> _buildRows(List<Activity> items) {
     final rows = <Object>[];
     DateTime? current;
-    for (final a in items) {
-      final day = DateUtilsX.startOfDay(a.date);
-      if (current == null || current != day) {
+    for (final activity in items) {
+      final day = DateUtilsX.startOfDay(activity.date);
+      if (current != day) {
         rows.add(day);
         current = day;
       }
-      rows.add(a);
+      rows.add(activity);
     }
     return rows;
   }
 }
 
-class _PeriodSelector extends StatelessWidget {
-  const _PeriodSelector({required this.period, required this.onChanged});
-
-  final HistoryPeriod period;
-  final ValueChanged<HistoryPeriod> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: SizedBox(
-        width: double.infinity,
-        child: SegmentedButton<HistoryPeriod>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: HistoryPeriod.week, label: Text('Semana')),
-            ButtonSegment(value: HistoryPeriod.month, label: Text('Mes')),
-            ButtonSegment(value: HistoryPeriod.all, label: Text('Todo')),
-          ],
-          selected: {period},
-          onSelectionChanged: (s) => onChanged(s.first),
-        ),
-      ),
-    );
-  }
-}
-
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({required this.activities});
+class _ActivityTotals extends StatelessWidget {
+  const _ActivityTotals({required this.activities});
 
   final List<Activity> activities;
 
   @override
   Widget build(BuildContext context) {
-    final minutes = activities.fold<int>(0, (s, a) => s + a.durationMinutes);
-    final kcal = activities.fold<int>(0, (s, a) => s + a.calories);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: _SummaryTile(
-              icon: Icons.fitness_center,
-              value: '${activities.length}',
-              label: 'Sesiones',
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _SummaryTile(
-              icon: Icons.timer_outlined,
-              value: Fmt.integer(minutes),
-              label: 'Minutos',
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _SummaryTile(
-              icon: Icons.local_fire_department_outlined,
-              value: Fmt.integer(kcal),
-              label: 'kcal',
-            ),
-          ),
-        ],
-      ),
+    final minutes = activities.fold<int>(
+      0,
+      (sum, a) => sum + a.durationMinutes,
     );
-  }
-}
-
-class _SummaryTile extends StatelessWidget {
-  const _SummaryTile({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+    final calories = activities.fold<int>(0, (sum, a) => sum + a.calories);
+    final colors = AppColors.of(context).training;
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(14),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Column(
-        children: [
-          Icon(icon, size: 20, color: scheme.onPrimaryContainer),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: scheme.onPrimaryContainer,
-              ),
-            ),
-          ),
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onPrimaryContainer,
-            ),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 6,
+          children: [
+            Text(Fmt.plural(activities.length, 'sesión', 'sesiones')),
+            Text('${Fmt.integer(minutes)} min'),
+            Text('${Fmt.integer(calories)} kcal estimadas'),
+          ],
+        ),
       ),
     );
   }
@@ -284,28 +287,22 @@ class _SummaryTile extends StatelessWidget {
 
 class _DayHeader extends StatelessWidget {
   const _DayHeader({required this.day});
-
   final DateTime day;
-
-  static String label(DateTime day, DateTime now) {
-    final today = DateUtilsX.startOfDay(now);
-    if (day == today) return 'Hoy';
-    if (day == DateTime(today.year, today.month, today.day - 1)) return 'Ayer';
-    final text = DateFormat("EEEE d 'de' MMMM", 'es').format(day);
-    return text[0].toUpperCase() + text.substring(1);
-  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final today = DateUtilsX.startOfDay(DateTime.now());
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    final label = day == today
+        ? 'Hoy'
+        : day == yesterday
+        ? 'Ayer'
+        : DateFormat.MMMMEEEEd('es').format(day);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-      child: Text(
-        label(day, DateTime.now()),
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-          fontWeight: FontWeight.w700,
-        ),
+      padding: const EdgeInsets.only(top: 16, bottom: 8),
+      child: Semantics(
+        header: true,
+        child: Text(label, style: Theme.of(context).textTheme.titleMedium),
       ),
     );
   }
@@ -316,96 +313,58 @@ class _ActivityTile extends StatelessWidget {
     super.key,
     required this.activity,
     required this.onTap,
-    required this.onDismissed,
+    required this.onDismiss,
+    required this.onDelete,
   });
 
   final Activity activity;
   final VoidCallback onTap;
-  final VoidCallback onDismissed;
+  final Future<void> Function() onDismiss;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final color = CategoryStyle.color(activity.category);
-    final hasNotes = activity.notes.trim().isNotEmpty;
     return Dismissible(
       key: ValueKey('dismiss-${activity.id}'),
       direction: DismissDirection.endToStart,
-      onDismissed: (_) => onDismissed(),
+      confirmDismiss: (_) async {
+        await onDismiss();
+        return false;
+      },
       background: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        padding: const EdgeInsets.only(right: 20),
         alignment: Alignment.centerRight,
-        decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(16),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        color: theme.colorScheme.errorContainer,
+        child: Icon(
+          Icons.delete_outline,
+          color: theme.colorScheme.onErrorContainer,
         ),
-        child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
+      child: Column(
+        children: [
+          ListTile(
             onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CircleAvatar(
-                    backgroundColor: color.withValues(alpha: 0.15),
-                    foregroundColor: color,
-                    child: Icon(CategoryStyle.icon(activity.category)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          activity.title,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${activity.durationMinutes} min · '
-                          '${activity.calories} kcal',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        if (hasNotes) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            activity.notes.trim(),
-                            style: theme.textTheme.bodySmall,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Tooltip(
-                    message:
-                        'Sensación: ${FeelingStyle.label(activity.feeling)}',
-                    child: Icon(
-                      FeelingStyle.icon(activity.feeling),
-                      color: scheme.primary,
-                    ),
-                  ),
-                ],
-              ),
+            contentPadding: const EdgeInsets.only(left: 4),
+            leading: Icon(
+              CategoryStyle.icon(activity.category),
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            title: Text(activity.title),
+            subtitle: Text(
+              '${Fmt.integer(activity.durationMinutes)} min · ${Fmt.integer(activity.calories)} kcal estimadas',
+            ),
+            trailing: PopupMenuButton<bool>(
+              tooltip: 'Opciones de ${activity.title}',
+              onSelected: (edit) => edit ? onTap() : onDelete(),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: true, child: Text('Editar')),
+                PopupMenuItem(value: false, child: Text('Eliminar')),
+              ],
             ),
           ),
-        ),
+          const Divider(height: 1),
+        ],
       ),
     );
   }

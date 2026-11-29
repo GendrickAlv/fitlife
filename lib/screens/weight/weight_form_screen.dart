@@ -6,15 +6,17 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
 import '../../data/models/weight_entry.dart';
 import '../../providers/weight_provider.dart';
+import '../../widgets/fit_life_layout.dart';
 import '../../widgets/app_snack.dart';
 
 /// Formulario para crear (o editar si se pasa [entry]) un registro de peso.
 class WeightFormScreen extends StatefulWidget {
   /// Crea el formulario.
-  const WeightFormScreen({super.key, this.entry});
+  const WeightFormScreen({super.key, this.entry, this.initialDate});
 
   /// Registro a editar; null para crear uno nuevo.
   final WeightEntry? entry;
+  final DateTime? initialDate;
 
   @override
   State<WeightFormScreen> createState() => _WeightFormScreenState();
@@ -38,7 +40,7 @@ class _WeightFormScreenState extends State<WeightFormScreen> {
       text: e == null ? '' : e.weightKg.toString().replaceAll('.', ','),
     );
     _note = TextEditingController(text: e?.note ?? '');
-    _date = e?.date ?? DateTime.now();
+    _date = e?.date ?? widget.initialDate ?? DateTime.now();
   }
 
   @override
@@ -105,64 +107,66 @@ class _WeightFormScreenState extends State<WeightFormScreen> {
       appBar: AppBar(
         title: Text(_isEditing ? 'Editar peso' : 'Registrar peso'),
       ),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          autovalidateMode: _autovalidate,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              TextFormField(
-                key: const Key('weightField'),
-                controller: _weight,
-                autofocus: !_isEditing,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Peso',
-                  suffixText: 'kg',
-                  prefixIcon: Icon(Icons.monitor_weight_outlined),
-                ),
-                validator: Validators.numberInRange(20, 400),
-              ),
-              const SizedBox(height: 16),
-              InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: _pickDate,
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Fecha',
-                    prefixIcon: Icon(Icons.event_outlined),
-                    suffixIcon: Icon(Icons.arrow_drop_down),
+      body: PageWidth(
+        child: SafeArea(
+          child: Form(
+            key: _formKey,
+            autovalidateMode: _autovalidate,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                TextFormField(
+                  key: const Key('weightField'),
+                  controller: _weight,
+                  autofocus: !_isEditing,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                  child: Text(Fmt.date(_date)),
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Peso',
+                    suffixText: 'kg',
+                    prefixIcon: Icon(Icons.monitor_weight_outlined),
+                  ),
+                  validator: Validators.numberInRange(20, 400),
                 ),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                key: const Key('noteField'),
-                controller: _note,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Nota (opcional)',
-                  prefixIcon: Icon(Icons.notes_outlined),
+                const SizedBox(height: 16),
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: _pickDate,
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Fecha',
+                      prefixIcon: Icon(Icons.event_outlined),
+                      suffixIcon: Icon(Icons.arrow_drop_down),
+                    ),
+                    child: Text(Fmt.date(_date)),
+                  ),
                 ),
-                validator: Validators.maxLength(120),
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: _saving
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.check),
-                label: const Text('Guardar'),
-              ),
-            ],
+                const SizedBox(height: 16),
+                TextFormField(
+                  key: const Key('noteField'),
+                  controller: _note,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Nota (opcional)',
+                    prefixIcon: Icon(Icons.notes_outlined),
+                  ),
+                  validator: Validators.maxLength(120),
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: _saving ? null : _save,
+                  icon: _saving
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.check),
+                  label: const Text('Guardar'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

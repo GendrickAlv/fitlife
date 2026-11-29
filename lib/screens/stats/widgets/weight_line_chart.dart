@@ -48,6 +48,9 @@ class WeightLineChart extends StatelessWidget {
       title: 'Evolución del peso',
       subtitle: goalKg == null ? null : 'Línea punteada: objetivo',
       child: LineChart(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 150),
         LineChartData(
           minY: (lo - pad).floorToDouble(),
           maxY: (hi + pad).ceilToDouble(),
@@ -99,12 +102,13 @@ class WeightLineChart extends StatelessWidget {
               spots: spots,
               isCurved: spots.length > 2,
               preventCurveOverShooting: true,
-              color: AppColors.weight,
+              color: AppColors.of(context).weight.accent,
               barWidth: 3,
               dotData: FlDotData(show: spots.length <= 15),
               belowBarData: BarAreaData(
                 show: true,
-                color: AppColors.weight.withValues(alpha: 0.12),
+                color: AppColors.of(context).weight.accent
+                    .withValues(alpha: 0.12),
               ),
             ),
           ],

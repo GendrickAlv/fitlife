@@ -1,9 +1,63 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:fitlife/app.dart';
 import 'package:fitlife/data/database/app_database.dart';
+import 'package:fitlife/data/repositories/profile_repository.dart';
+import 'package:fitlife/screens/challenges/challenge_form_screen.dart';
+import 'package:fitlife/screens/challenges/challenges_screen.dart';
+import 'package:fitlife/screens/dashboard/dashboard_screen.dart';
+import 'package:fitlife/screens/history/activity_form_screen.dart';
+import 'package:fitlife/screens/hydration/hydration_screen.dart';
+import 'package:fitlife/screens/routines/routine_form_screen.dart';
+import 'package:fitlife/screens/sensors/step_counter_screen.dart';
+import 'package:fitlife/screens/settings/settings_screen.dart';
+import 'package:fitlife/screens/weight/weight_form_screen.dart';
+import 'package:fitlife/screens/weight/weight_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+Finder destination(String label) =>
+    find.widgetWithText(NavigationDestination, label);
+Finder action<T extends Widget>(String label) => find
+    .ancestor(
+      of: find.text(label),
+      matching: find.byWidgetPredicate((widget) => widget is T),
+    )
+    .hitTestable();
+
+Future<void> openApp(
+  WidgetTester tester, {
+  bool seed = false,
+  String theme = 'light',
+}) async {
+  SharedPreferences.setMockInitialValues({'profile_theme_mode': theme});
+  final db = AppDatabase.forTesting(seed: seed);
+  addTearDown(db.close);
+  await tester.runAsync(() async {
+    await db.database;
+    await tester.pumpWidget(FitLifeApp(database: db));
+    // Las respuestas de SQLite FFI requieren tiempo real.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+  });
+  await tester.pumpAndSettle();
+}
+
+Future<void> tapAndSettle(WidgetTester tester, Finder target) async {
+  await tester.runAsync(() async {
+    await tester.tap(target);
+    await tester.pump();
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+  });
+  await tester.pumpAndSettle();
+  expect(tester.takeException(), isNull);
+}
+
+Future<void> back(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+  expect(tester.takeException(), isNull);
+}
 
 void main() {
   setUpAll(() async {
@@ -11,25 +65,166 @@ void main() {
     await initializeDateFormatting('es');
   });
 
-  testWidgets('FitLifeApp muestra la navegación inferior', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final db = AppDatabase.forTesting(seed: true);
-    await tester.runAsync(() => db.database);
-    // Las consultas SQLite reales deben resolverse fuera del reloj falso.
+  testWidgets('cuatro destinos, rutas secundarias y retorno con filtros', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openApp(tester, seed: true);
+    expect(find.byType(NavigationDestination), findsNWidgets(4));
+    for (final label in ['Hoy', 'Entrenar', 'Registro', 'Progreso']) {
+      expect(destination(label), findsOneWidget);
+    }
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            (widget.image as AssetImage).assetName.endsWith(
+              'horizontal_light.png',
+            ),
+      ),
+      findsOneWidget,
+    );
+    final home = find.byType(DashboardScreen);
+    await tester.scrollUntilVisible(
+      find.descendant(of: home, matching: find.text('Registrar actividad')),
+      150,
+      scrollable: find
+          .descendant(of: home, matching: find.byType(Scrollable))
+          .first,
+    );
+    await tapAndSettle(tester, action<FilledButton>('Registrar actividad'));
+    expect(find.byType(ActivityFormScreen), findsOneWidget);
+    await back(tester);
+
+    await tapAndSettle(tester, destination('Entrenar'));
+    await tester.enterText(
+      find.byType(TextField).hitTestable(),
+      'búsqueda de prueba',
+    );
+    tester.testTextInput.hide();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final favorites = find.widgetWithText(FilterChip, 'Favoritas');
+    await tapAndSettle(tester, favorites);
+    expect(tester.widget<FilterChip>(favorites).selected, isTrue);
+    await tapAndSettle(tester, destination('Registro'));
+    await tapAndSettle(tester, action<TextButton>('Peso'));
+    expect(find.byType(WeightScreen), findsOneWidget);
+    await back(tester);
+    await tapAndSettle(tester, action<TextButton>('Agua'));
+    expect(find.byType(HydrationScreen), findsOneWidget);
+    await back(tester);
+
+    await tapAndSettle(tester, destination('Progreso'));
+    await tapAndSettle(tester, action<TextButton>('Ver retos'));
+    expect(find.byType(ChallengesScreen), findsOneWidget);
+    await back(tester);
+    await tapAndSettle(tester, action<TextButton>('Ver pasos'));
+    expect(find.byType(StepCounterScreen), findsOneWidget);
+    await back(tester);
+    await tapAndSettle(tester, destination('Entrenar'));
+    expect(tester.widget<FilterChip>(favorites).selected, isTrue);
+    expect(find.text('búsqueda de prueba'), findsOneWidget);
+    await tapAndSettle(tester, destination('Hoy'));
+    await tester.scrollUntilVisible(
+      find.text('Perfil y ajustes'),
+      -180,
+      scrollable: find
+          .descendant(of: home, matching: find.byType(Scrollable))
+          .first,
+    );
+    await tapAndSettle(tester, action<TextButton>('Perfil y ajustes'));
+    expect(find.byType(SettingsScreen), findsOneWidget);
+
+    final settingsScroll = find
+        .descendant(
+          of: find.byType(SettingsScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Sensor de pasos'),
+      300,
+      scrollable: settingsScroll,
+    );
+    await tapAndSettle(tester, action<ListTile>('Sensor de pasos'));
+    expect(find.byType(StepCounterScreen), findsOneWidget);
+    await back(tester);
+    await tester.scrollUntilVisible(
+      find.text('Acerca de FitLife'),
+      150,
+      scrollable: settingsScroll,
+    );
+    await tapAndSettle(tester, action<ListTile>('Acerca de FitLife'));
+    expect(find.byType(AboutDialog), findsOneWidget);
+    await back(tester);
+    final dark = find.widgetWithText(ChoiceChip, 'Oscuro');
+    await tester.ensureVisible(dark);
     await tester.runAsync(() async {
-      await tester.pumpWidget(FitLifeApp(database: db));
-      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await tester.tap(dark);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
     });
-    await tester.pump(const Duration(milliseconds: 200));
-
-    expect(find.text('Inicio'), findsWidgets);
-    expect(find.text('Rutinas'), findsOneWidget);
-    expect(find.text('Historial'), findsOneWidget);
-    expect(find.text('Progreso'), findsOneWidget);
-    expect(find.text('Más'), findsWidgets);
-
-    await tester.tap(find.text('Más').last);
-    await tester.pump();
-    expect(find.text('Acerca de'), findsOneWidget);
+    await tester.pumpAndSettle();
+    final stored = await tester.runAsync(const ProfileRepository().load);
+    expect(stored?.themeMode, ThemeMode.dark);
+    await back(tester);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            (widget.image as AssetImage).assetName.endsWith(
+              'horizontal_dark.png',
+            ),
+      ),
+      findsOneWidget,
+    );
   });
+
+  for (final (width, scale, theme) in [
+    (360.0, 1.0, 'dark'),
+    (360.0, 1.3, 'light'),
+    (360.0, 1.3, 'dark'),
+    (320.0, 2.0, 'light'),
+    (320.0, 2.0, 'dark'),
+    (600.0, 2.0, 'dark'),
+  ]) {
+    testWidgets('rutas y formularios a $width dp, escala $scale, $theme', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openApp(tester, theme: theme);
+      for (final label in ['Hoy', 'Entrenar', 'Registro', 'Progreso']) {
+        await tapAndSettle(tester, destination(label));
+      }
+      await tapAndSettle(tester, action<TextButton>('Ver retos'));
+      await tapAndSettle(tester, action<FilledButton>('Nuevo desafío'));
+      expect(find.byType(ChallengeFormScreen), findsOneWidget);
+      await back(tester);
+      await back(tester);
+      await tapAndSettle(tester, action<TextButton>('Ver pasos'));
+      await back(tester);
+      await tapAndSettle(tester, destination('Registro'));
+      await tapAndSettle(tester, action<TextButton>('Agua'));
+      await back(tester);
+      await tapAndSettle(tester, action<TextButton>('Peso'));
+      await tapAndSettle(tester, action<FilledButton>('Registrar peso'));
+      expect(find.byType(WeightFormScreen), findsOneWidget);
+      await back(tester);
+      await back(tester);
+      await tapAndSettle(tester, destination('Entrenar'));
+      await tapAndSettle(tester, action<FilledButton>('Nueva rutina'));
+      expect(find.byType(RoutineFormScreen), findsOneWidget);
+      await back(tester);
+      await tapAndSettle(tester, destination('Hoy'));
+      await tapAndSettle(tester, action<TextButton>('Perfil y ajustes'));
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      await back(tester);
+    });
+  }
 }

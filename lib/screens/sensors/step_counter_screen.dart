@@ -2,19 +2,17 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/step_provider.dart';
 import '../../widgets/app_snack.dart';
-import '../../widgets/progress_ring.dart';
+import '../../widgets/chart_values.dart';
+import '../../widgets/fit_life_layout.dart';
 
-/// Pantalla del contador de pasos basado en el acelerómetro.
-///
-/// El conteo NO se detiene al salir de la pantalla: el [StepProvider] vive
-/// durante toda la app para seguir contando entre pantallas.
+/// Pasos por acelerómetro y entrada manual en el mismo registro diario.
 class StepCounterScreen extends StatelessWidget {
-  /// Crea la pantalla.
   const StepCounterScreen({super.key});
 
   Future<void> _addManual(BuildContext context) async {
@@ -23,175 +21,161 @@ class StepCounterScreen extends StatelessWidget {
       context: context,
       builder: (_) => const _ManualStepsDialog(),
     );
-    if (count == null) return;
+    if (count == null || !context.mounted) return;
     await provider.addManualSteps(count);
-    if (context.mounted) {
-      AppSnack.success(
-        context,
-        '${Fmt.integer(count)} ${count == 1 ? 'paso agregado' : 'pasos agregados'}',
-      );
+    if (!context.mounted) return;
+    if (provider.error != null) {
+      AppSnack.error(context, 'No se pudo confirmar el registro de pasos.');
+      return;
     }
+    AppSnack.success(
+      context,
+      Fmt.plural(count, 'paso agregado', 'pasos agregados'),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final steps = context.watch<StepProvider>();
-    final profile = context.watch<ProfileProvider>().profile;
-    final goal = profile.dailyStepGoal;
+    final provider = context.watch<StepProvider>();
+    final profile = context.watch<ProfileProvider>();
+    final theme = Theme.of(context);
+    final palette = AppColors.of(context).steps;
+    final goal = profile.error == null && !profile.isLoading
+        ? profile.profile.dailyStepGoal
+        : 0;
+    final days = DateUtilsX.lastDays(7);
+    final values = [
+      for (final day in days)
+        provider.stepsInRange(day, DateUtilsX.endOfDayExclusive(day)),
+    ];
+    final today = values.last;
+    final progress = goal > 0 ? (today / goal).clamp(0.0, 1.0) : null;
+    final cm = profile.profile.heightCm;
+    final stride = cm.isFinite && cm > 0 ? cm * 0.415 / 100 : 0.762;
     return Scaffold(
       appBar: AppBar(title: const Text('Sensor de pasos')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (!steps.isSupported) ...[
-            const _UnsupportedCard(),
-            const SizedBox(height: 16),
-          ],
-          _StepRing(steps: steps.todaySteps, goal: goal),
-          const SizedBox(height: 16),
-          _Metrics(steps: steps.todaySteps, heightCm: profile.heightCm),
-          const SizedBox(height: 16),
-          _Controls(
-            isTracking: steps.isTracking,
-            isSupported: steps.isSupported,
-            onToggle: () => steps.isTracking ? steps.stop() : steps.start(),
-            onManual: () => _addManual(context),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Últimos 7 días',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
-          _WeekChart(steps: steps, goal: goal),
-          const SizedBox(height: 16),
-          const _HowItWorksTile(),
-        ],
-      ),
-    );
-  }
-}
-
-class _StepRing extends StatelessWidget {
-  const _StepRing({required this.steps, required this.goal});
-
-  final int steps;
-  final int goal;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final target = goal <= 0 ? 1 : goal;
-    final ratio = (steps / target).clamp(0.0, 1.0);
-    return Center(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: ratio),
-        duration: const Duration(milliseconds: 600),
-        curve: Curves.easeOutCubic,
-        builder: (_, value, _) => ProgressRing(
-          progress: value,
-          size: 220,
-          strokeWidth: 16,
-          center: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.directions_walk, color: theme.colorScheme.primary),
-              Text(
-                Fmt.integer(steps),
-                style: theme.textTheme.displaySmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                'de ${Fmt.integer(goal)} pasos',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Metrics extends StatelessWidget {
-  const _Metrics({required this.steps, required this.heightCm});
-
-  final int steps;
-  final double heightCm;
-
-  @override
-  Widget build(BuildContext context) {
-    final strideM = heightCm > 0 ? heightCm * 0.415 / 100 : 0.762;
-    final km = steps * strideM / 1000;
-    final kcal = steps * 0.04;
-    return Row(
-      children: [
-        Expanded(
-          child: _MetricTile(
-            icon: Icons.straighten,
-            label: 'Distancia',
-            value: '${Fmt.decimal(km, maxDecimals: 2)} km',
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _MetricTile(
-            icon: Icons.local_fire_department_outlined,
-            label: 'Calorías',
-            value: '${Fmt.integer(kcal)} kcal',
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
+      body: PageWidth(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            Icon(icon, color: theme.colorScheme.primary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+            if (provider.error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: LoadNotice(
+                  message: 'No se pudieron actualizar los pasos.',
+                  onRetry: provider.isTracking || provider.isLoading
+                      ? null
+                      : provider.load,
+                ),
+              ),
+            Card(
+              color: palette.surface,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pasos registrados hoy',
+                      style: theme.textTheme.titleMedium,
                     ),
-                  ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      value,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    const SizedBox(height: 6),
+                    Text(
+                      provider.isLoading
+                          ? 'Cargando…'
+                          : provider.error != null && provider.history.isEmpty
+                          ? 'Sin datos disponibles'
+                          : Fmt.integer(today),
+                      style: theme.textTheme.displaySmall,
+                    ),
+                    if (progress != null && provider.error == null) ...[
+                      Text('Meta actual · ${Fmt.integer(goal)} pasos'),
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: progress,
+                        color: palette.accent,
+                        backgroundColor: theme.colorScheme.surface,
+                        minHeight: 6,
                       ),
+                    ],
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Estimación con acelerómetro y pasos agregados a mano.',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (!provider.isSupported)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'Este dispositivo no tiene acelerómetro disponible. Puedes registrar tus pasos manualmente.',
+                ),
+              ),
+            if (provider.isTracking)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Semantics(
+                  liveRegion: true,
+                  child: const Text('Contando pasos...'),
+                ),
+              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (provider.isSupported)
+                  FilledButton(
+                    onPressed: provider.isTracking
+                        ? provider.stop
+                        : provider.start,
+                    child: Text(
+                      provider.isTracking ? 'Detener conteo' : 'Iniciar conteo',
                     ),
                   ),
+                OutlinedButton(
+                  onPressed: () => _addManual(context),
+                  child: const Text('Agregar pasos'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (provider.error == null && !provider.isLoading) ...[
+              Text(
+                '${Fmt.decimal(today * stride / 1000, maxDecimals: 2)} km estimados · '
+                '${Fmt.integer(today * 0.04)} kcal estimadas',
+              ),
+              const SizedBox(height: 24),
+              Semantics(
+                header: true,
+                child: Text(
+                  'Últimos 7 días',
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _StepsChart(days: days, values: values, goal: goal),
+              ChartValues(
+                values: [
+                  for (final (index, date) in days.indexed)
+                    (
+                      label: Fmt.date(date),
+                      value: '${Fmt.integer(values[index])} pasos',
+                    ),
                 ],
               ),
+            ],
+            const SizedBox(height: 12),
+            const ExpansionTile(
+              title: Text('Cómo se cuentan los pasos'),
+              tilePadding: EdgeInsets.zero,
+              children: [
+                Text(
+                  'El conteo automático detecta picos de aceleración con la aplicación activa. La posición del dispositivo puede afectar la estimación.',
+                ),
+              ],
             ),
           ],
         ),
@@ -200,162 +184,39 @@ class _MetricTile extends StatelessWidget {
   }
 }
 
-class _Controls extends StatelessWidget {
-  const _Controls({
-    required this.isTracking,
-    required this.isSupported,
-    required this.onToggle,
-    required this.onManual,
+class _StepsChart extends StatelessWidget {
+  const _StepsChart({
+    required this.days,
+    required this.values,
+    required this.goal,
   });
 
-  final bool isTracking;
-  final bool isSupported;
-  final VoidCallback onToggle;
-  final VoidCallback onManual;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        if (isTracking) const _TrackingIndicator(),
-        if (isSupported)
-          FilledButton.icon(
-            onPressed: onToggle,
-            icon: Icon(isTracking ? Icons.stop : Icons.play_arrow),
-            label: Text(isTracking ? 'Detener conteo' : 'Iniciar conteo'),
-          ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: onManual,
-          icon: const Icon(Icons.add),
-          label: const Text('Agregar pasos'),
-        ),
-      ],
-    );
-  }
-}
-
-/// Indicador pulsante mostrado mientras se cuentan pasos.
-class _TrackingIndicator extends StatefulWidget {
-  const _TrackingIndicator();
-
-  @override
-  State<_TrackingIndicator> createState() => _TrackingIndicatorState();
-}
-
-class _TrackingIndicatorState extends State<_TrackingIndicator>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          AnimatedBuilder(
-            animation: _controller,
-            builder: (_, _) => Container(
-              width: 12 + 6 * _controller.value,
-              height: 12 + 6 * _controller.value,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: scheme.error.withValues(
-                  alpha: 0.5 + 0.5 * _controller.value,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            'Contando pasos...',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _UnsupportedCard extends StatelessWidget {
-  const _UnsupportedCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      color: scheme.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(Icons.info_outline, color: scheme.onSecondaryContainer),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Este dispositivo no tiene acelerómetro disponible. '
-                'Puedes registrar tus pasos manualmente.',
-                style: TextStyle(color: scheme.onSecondaryContainer),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Gráfico de barras de los últimos 7 días con línea de meta.
-class _WeekChart extends StatelessWidget {
-  const _WeekChart({required this.steps, required this.goal});
-
-  final StepProvider steps;
+  final List<DateTime> days;
+  final List<int> values;
   final int goal;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final days = DateUtilsX.lastDays(7);
-    final byDay = {for (final r in steps.history) r.day: r.steps};
-    final todayKey = DateUtilsX.dayKey(DateTime.now());
-    final values = [
-      for (final d in days)
-        DateUtilsX.dayKey(d) == todayKey
-            ? (steps.todaySteps > (byDay[todayKey] ?? 0)
-                  ? steps.todaySteps
-                  : (byDay[todayKey] ?? 0))
-            : (byDay[DateUtilsX.dayKey(d)] ?? 0),
-    ];
-    final top = [...values, goal].reduce((a, b) => a > b ? a : b);
-    final maxY = top * 1.2;
+    final colors = AppColors.of(context).steps;
+    final maxValue = [1, goal, ...values].reduce((a, b) => a > b ? a : b);
+    final showLabels = MediaQuery.textScalerOf(context).scale(13) <= 19;
     return SizedBox(
-      height: 200,
+      height: 170,
       child: BarChart(
         BarChartData(
-          maxY: maxY,
-          alignment: BarChartAlignment.spaceAround,
+          maxY: maxValue * 1.2,
           gridData: const FlGridData(show: false),
           borderData: FlBorderData(show: false),
           barTouchData: BarTouchData(enabled: false),
           extraLinesData: ExtraLinesData(
             horizontalLines: [
-              HorizontalLine(
-                y: goal.toDouble(),
-                color: scheme.tertiary,
-                strokeWidth: 2,
-                dashArray: [6, 4],
-              ),
+              if (goal > 0)
+                HorizontalLine(
+                  y: goal.toDouble(),
+                  color: scheme.outline,
+                  dashArray: [5, 4],
+                ),
             ],
           ),
           titlesData: FlTitlesData(
@@ -364,54 +225,44 @@ class _WeekChart extends StatelessWidget {
             rightTitles: const AxisTitles(),
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 28,
-                getTitlesWidget: (v, meta) => Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    Fmt.weekdayInitial(days[v.toInt()]),
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
-                ),
+                showTitles: showLabels,
+                reservedSize: 26,
+                getTitlesWidget: (value, meta) {
+                  final index = value.toInt();
+                  if (index < 0 || index >= days.length) {
+                    return const SizedBox.shrink();
+                  }
+                  return SideTitleWidget(
+                    meta: meta,
+                    child: Text(
+                      Fmt.weekdayInitial(days[index]),
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  );
+                },
               ),
             ),
           ),
           barGroups: [
-            for (var i = 0; i < days.length; i++)
+            for (final (index, value) in values.indexed)
               BarChartGroupData(
-                x: i,
+                x: index,
                 barRods: [
                   BarChartRodData(
-                    toY: values[i].toDouble(),
-                    width: 18,
+                    toY: value.toDouble(),
+                    width: 16,
+                    color: colors.accent,
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(4),
                     ),
-                    color: values[i] >= goal ? scheme.tertiary : scheme.primary,
                   ),
                 ],
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _HowItWorksTile extends StatelessWidget {
-  const _HowItWorksTile();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Card(
-      child: ListTile(
-        leading: Icon(Icons.sensors),
-        title: Text('¿Cómo se detectan los pasos?'),
-        subtitle: Text(
-          'Se mide la magnitud de la aceleración del acelerómetro. Cada pico '
-          'por encima de un umbral (con un intervalo mínimo de 300 ms entre '
-          'picos) cuenta como un paso. Es una estimación aproximada.',
-        ),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 150),
       ),
     );
   }

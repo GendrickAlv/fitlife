@@ -1,7 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import 'chart_card.dart';
 
@@ -35,6 +34,9 @@ class ActivityMinutesChart extends StatelessWidget {
               message: 'Aún no hay entrenamientos en este periodo',
             )
           : BarChart(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 150),
               BarChartData(
                 maxY: maxY,
                 gridData: gridFor(context),
@@ -61,7 +63,7 @@ class ActivityMinutesChart extends StatelessWidget {
                       barRods: [
                         BarChartRodData(
                           toY: minutes[i].toDouble(),
-                          color: AppColors.minutes,
+                          color: Theme.of(context).colorScheme.primary,
                           width: thin ? 5 : 16,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(4),

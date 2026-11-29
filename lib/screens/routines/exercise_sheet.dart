@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/utils/validators.dart';
 import '../../data/models/routine.dart';
 import 'form_helpers.dart';
+import '../../widgets/fit_life_layout.dart';
 
 /// Hoja inferior con formulario validado para crear o editar un [Exercise].
 ///
@@ -115,62 +116,46 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
                 },
               ),
               const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _sets,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(labelText: 'Series'),
-                      validator: FormRules.intInRange(1, 20),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _reps,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(labelText: 'Reps'),
-                      validator: FormRules.intInRange(1, 100),
-                    ),
-                  ),
-                ],
+              AdaptivePair(
+                first: TextFormField(
+                  controller: _sets,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: 'Series'),
+                  validator: FormRules.intInRange(1, 20),
+                ),
+                second: TextFormField(
+                  controller: _reps,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: 'Reps'),
+                  validator: FormRules.intInRange(1, 100),
+                ),
               ),
               const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _weight,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Peso (kg)',
-                        helperText: 'Opcional',
-                      ),
-                      validator: FormRules.optionalInRange(0, 500),
-                    ),
+              AdaptivePair(
+                first: TextFormField(
+                  controller: _weight,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _rest,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Descanso (s)',
-                        helperText: 'Opcional',
-                      ),
-                      validator: FormRules.optionalIntInRange(0, 600),
-                      onFieldSubmitted: (_) => _submit(),
-                    ),
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Peso (kg)',
+                    helperText: 'Opcional',
                   ),
-                ],
+                  validator: FormRules.optionalInRange(0, 500),
+                ),
+                second: TextFormField(
+                  controller: _rest,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Descanso (s)',
+                    helperText: 'Opcional',
+                  ),
+                  validator: FormRules.optionalIntInRange(0, 600),
+                  onFieldSubmitted: (_) => _submit(),
+                ),
               ),
               const SizedBox(height: 20),
               FilledButton(

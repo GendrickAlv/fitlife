@@ -1,5 +1,7 @@
+import '../../core/constants.dart';
 import '../../core/utils/date_utils.dart';
 import '../../data/models/activity.dart';
+import '../../data/models/weight_entry.dart';
 
 /// Calcula la racha de días consecutivos con al menos una actividad.
 ///
@@ -27,4 +29,37 @@ String greetingForHour(int hour) {
   if (hour < 13) return 'Buenos días';
   if (hour < 20) return 'Buenas tardes';
   return 'Buenas noches';
+}
+
+String dashboardGreeting(int hour, String profileName) {
+  final name = profileName.trim();
+  final greeting = greetingForHour(hour);
+  return name.isEmpty || name == Defaults.profileName
+      ? greeting
+      : '$greeting, $name';
+}
+
+List<DateTime> dashboardWeek(DateTime selectedDate) {
+  final monday = DateUtilsX.startOfWeek(selectedDate);
+  return List.generate(
+    7,
+    (day) => DateTime(monday.year, monday.month, monday.day + day),
+  );
+}
+
+double? goalFraction(num amount, num goal) =>
+    goal.isFinite && goal > 0 && amount.isFinite
+    ? (amount / goal).clamp(0.0, 1.0).toDouble()
+    : null;
+
+WeightEntry? latestWeightThrough(List<WeightEntry> entries, DateTime day) {
+  final end = DateUtilsX.endOfDayExclusive(day);
+  return entries
+      .where(
+        (entry) =>
+            entry.date.isBefore(end) &&
+            entry.weightKg.isFinite &&
+            entry.weightKg > 0,
+      )
+      .firstOrNull;
 }

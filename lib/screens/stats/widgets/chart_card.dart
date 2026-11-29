@@ -12,6 +12,7 @@ class ChartCard extends StatelessWidget {
     required this.title,
     required this.child,
     this.subtitle,
+    this.footer,
     this.height = 200,
   });
 
@@ -23,6 +24,9 @@ class ChartCard extends StatelessWidget {
 
   /// Gráfico a mostrar.
   final Widget child;
+
+  /// Contenido de lectura después del gráfico.
+  final Widget? footer;
 
   /// Alto del área del gráfico.
   final double height;
@@ -36,11 +40,9 @@ class ChartCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+            Semantics(
+              header: true,
+              child: Text(title, style: theme.textTheme.titleMedium),
             ),
             if (subtitle != null)
               Text(
@@ -50,7 +52,11 @@ class ChartCard extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 16),
-            SizedBox(height: height, child: child),
+            if (child is ChartEmpty)
+              child
+            else
+              SizedBox(height: height, child: child),
+            ?footer,
           ],
         ),
       ),
@@ -102,11 +108,12 @@ String dayAxisLabel(List<DateTime> days, int index) => days.length <= 7
 AxisTitles bottomDayTitles(BuildContext context, List<DateTime> days) {
   final style = Theme.of(context).textTheme.labelSmall
       ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+  final visible = MediaQuery.textScalerOf(context).scale(12) <= 16;
   final step = labelInterval(days.length);
   return AxisTitles(
     sideTitles: SideTitles(
-      showTitles: true,
-      reservedSize: 28,
+      showTitles: visible,
+      reservedSize: 30,
       interval: 1,
       getTitlesWidget: (value, meta) {
         final i = value.round();
@@ -134,7 +141,7 @@ AxisTitles leftValueTitles(
       ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
   return AxisTitles(
     sideTitles: SideTitles(
-      showTitles: true,
+      showTitles: MediaQuery.textScalerOf(context).scale(12) <= 16,
       reservedSize: reservedSize,
       getTitlesWidget: (value, meta) {
         if (value == meta.max || value == meta.min && value != 0) {

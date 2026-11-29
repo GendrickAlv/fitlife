@@ -6,6 +6,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
 import '../../data/models/routine.dart';
 import '../../providers/routine_provider.dart';
+import '../../widgets/fit_life_layout.dart';
 import '../../widgets/app_snack.dart';
 import 'exercise_sheet.dart';
 import 'form_helpers.dart';
@@ -146,99 +147,93 @@ class _RoutineFormScreenState extends State<RoutineFormScreen> {
           ),
         ),
       ),
-      body: Form(
-        key: _formKey,
-        autovalidateMode: _autovalidate,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _name,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Nombre',
-                prefixIcon: Icon(Icons.fitness_center),
-              ),
-              validator: (v) {
-                final base = Validators.required(v, 'El nombre');
-                if (base != null) return base;
-                return Validators.maxLength(50)(v);
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _description,
-              maxLines: 3,
-              maxLength: 300,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Descripción (opcional)',
-                alignLabelWithHint: true,
-                prefixIcon: Icon(Icons.notes),
-              ),
-              validator: Validators.maxLength(300),
-            ),
-            const SizedBox(height: 16),
-            _CategoryDropdown(
-              value: _category,
-              onChanged: (v) => setState(() => _category = v),
-            ),
-            const SizedBox(height: 16),
-            Text('Dificultad', style: _labelStyle(context)),
-            const SizedBox(height: 8),
-            SegmentedButton<String>(
-              showSelectedIcon: false,
-              segments: [
-                for (final d in Difficulty.all)
-                  ButtonSegment(
-                    value: d,
-                    label: Text(d, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              selected: {_difficulty},
-              onSelectionChanged: (s) => setState(() => _difficulty = s.first),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _duration,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Duración (min)',
-                      prefixIcon: Icon(Icons.timer_outlined),
-                    ),
-                    validator: FormRules.intInRange(1, 300),
-                  ),
+      body: PageWidth(
+        child: Form(
+          key: _formKey,
+          autovalidateMode: _autovalidate,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              TextFormField(
+                controller: _name,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Nombre',
+                  prefixIcon: Icon(Icons.fitness_center),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _calories,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Calorías (kcal)',
-                      prefixIcon: Icon(Icons.local_fire_department_outlined),
-                    ),
-                    validator: FormRules.intInRange(0, 3000),
-                  ),
+                validator: (v) {
+                  final base = Validators.required(v, 'El nombre');
+                  if (base != null) return base;
+                  return Validators.maxLength(50)(v);
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _description,
+                maxLines: 3,
+                maxLength: 300,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Descripción (opcional)',
+                  alignLabelWithHint: true,
+                  prefixIcon: Icon(Icons.notes),
                 ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            _ExercisesSection(
-              exercises: _exercises,
-              showError: _exercisesError,
-              onAdd: _addExercise,
-              onEdit: _editExercise,
-              onRemove: _removeExercise,
-            ),
-            const SizedBox(height: 8),
-          ],
+                validator: Validators.maxLength(300),
+              ),
+              const SizedBox(height: 16),
+              _CategoryDropdown(
+                value: _category,
+                onChanged: (v) => setState(() => _category = v),
+              ),
+              const SizedBox(height: 16),
+              Text('Dificultad', style: _labelStyle(context)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final difficulty in Difficulty.all)
+                    ChoiceChip(
+                      label: Text(difficulty),
+                      selected: difficulty == _difficulty,
+                      onSelected: (_) =>
+                          setState(() => _difficulty = difficulty),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              AdaptivePair(
+                first: TextFormField(
+                  controller: _duration,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Duración (min)',
+                  ),
+                  validator: FormRules.intInRange(1, 300),
+                ),
+                second: TextFormField(
+                  controller: _calories,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Calorías (kcal)',
+                    helperText: 'Estimadas',
+                  ),
+                  validator: FormRules.intInRange(0, 3000),
+                ),
+              ),
+              const SizedBox(height: 24),
+              _ExercisesSection(
+                exercises: _exercises,
+                showError: _exercisesError,
+                onAdd: _addExercise,
+                onEdit: _editExercise,
+                onRemove: _removeExercise,
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -263,6 +258,7 @@ class _CategoryDropdown extends StatelessWidget {
     return DropdownButtonFormField<String>(
       initialValue: value,
       isExpanded: true,
+      itemHeight: null,
       decoration: const InputDecoration(
         labelText: 'Categoría',
         prefixIcon: Icon(Icons.category_outlined),
@@ -276,10 +272,10 @@ class _CategoryDropdown extends StatelessWidget {
                 Icon(
                   CategoryStyle.icon(c),
                   size: 20,
-                  color: CategoryStyle.color(c),
+                  color: CategoryStyle.color(context, c),
                 ),
                 const SizedBox(width: 12),
-                Text(c),
+                Expanded(child: Text(c)),
               ],
             ),
           ),

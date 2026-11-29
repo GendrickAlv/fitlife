@@ -1,278 +1,235 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/weight_entry.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/weight_provider.dart';
+import '../../widgets/app_snack.dart';
+import '../../widgets/chart_values.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/empty_state.dart';
-import '../../widgets/section_header.dart';
+import '../../widgets/fit_life_layout.dart';
 import 'weight_chart.dart';
 import 'weight_form_screen.dart';
 import 'weight_summary_card.dart';
 
-/// Seguimiento de peso: resumen, gráfico e historial de registros.
-class WeightScreen extends StatelessWidget {
-  /// Crea la pantalla.
+/// Última medición, evolución e historial editable.
+class WeightScreen extends StatefulWidget {
   const WeightScreen({super.key});
 
-  static void _openForm(BuildContext context, [WeightEntry? entry]) {
+  @override
+  State<WeightScreen> createState() => _WeightScreenState();
+}
+
+class _WeightScreenState extends State<WeightScreen> {
+  final _pendingDeletes = <int>{};
+
+  void _openForm([WeightEntry? entry]) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => WeightFormScreen(entry: entry)),
+    );
+  }
+
+  Future<void> _delete(WeightEntry entry, {bool confirm = false}) async {
+    final id = entry.id;
+    if (id == null || _pendingDeletes.contains(id)) return;
+    if (confirm) {
+      final ok = await ConfirmDialog.show(
+        context,
+        'Eliminar registro',
+        '¿Eliminar la medición del ${Fmt.date(entry.date)}?',
+      );
+      if (!mounted || !ok || _pendingDeletes.contains(id)) return;
+    }
+    final provider = context.read<WeightProvider>();
+    _pendingDeletes.add(id);
+    await provider.delete(id);
+    _pendingDeletes.remove(id);
+    if (!mounted || provider.error != null) return;
+    AppSnack.action(
+      context,
+      'Registro eliminado',
+      label: 'Deshacer',
+      onPressed: () => provider.add(entry),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<WeightProvider>();
-    final goal = context.select<ProfileProvider, double?>(
-      (p) => p.profile.goalWeightKg,
-    );
-    final height = context.select<ProfileProvider, double>(
-      (p) => p.profile.heightCm,
-    );
+    final profile = context.watch<ProfileProvider>();
+    final goal = profile.profile.goalWeightKg;
+    final validGoal =
+        !profile.isLoading &&
+            profile.error == null &&
+            goal != null &&
+            goal.isFinite &&
+            goal > 0
+        ? goal
+        : null;
     final entries = provider.entries;
-
-    Widget body;
-    if (provider.isLoading && entries.isEmpty) {
-      body = const Center(child: CircularProgressIndicator());
-    } else if (entries.isEmpty) {
-      body = EmptyState(
-        icon: Icons.monitor_weight_outlined,
-        title: 'Sin registros de peso',
-        message: 'Registra tu peso para ver su evolución y tu progreso.',
-        actionLabel: 'Registrar peso',
-        onAction: () => _openForm(context),
-      );
-    } else {
-      body = _WeightList(
-        provider: provider,
-        goalKg: goal,
-        heightCm: height,
-        onEdit: (e) => _openForm(context, e),
-      );
-    }
-
     return Scaffold(
       appBar: AppBar(title: const Text('Peso')),
-      body: body,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Registrar peso'),
+      body: PageWidth(
+        child: ListView.builder(
+          key: const PageStorageKey('weight-entries'),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          itemCount: entries.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return _overview(provider, profile.profile.heightCm, validGoal);
+            }
+            final entry = entries[index - 1];
+            final previous = index < entries.length ? entries[index] : null;
+            return _WeightRow(
+              key: ValueKey(entry.id),
+              entry: entry,
+              delta: previous == null
+                  ? null
+                  : entry.weightKg - previous.weightKg,
+              onEdit: () => _openForm(entry),
+              onDelete: () => _delete(entry, confirm: true),
+              onDismiss: () => _delete(entry),
+            );
+          },
+        ),
       ),
     );
   }
-}
 
-class _WeightList extends StatelessWidget {
-  const _WeightList({
-    required this.provider,
-    required this.goalKg,
-    required this.heightCm,
-    required this.onEdit,
-  });
-
-  final WeightProvider provider;
-  final double? goalKg;
-  final double heightCm;
-  final void Function(WeightEntry) onEdit;
-
-  static const _headerCount = 3;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _overview(WeightProvider provider, double height, double? goal) {
     final entries = provider.entries;
-    final recent = entries.take(30).toList().reversed.toList();
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-      itemCount: entries.length + _headerCount,
-      itemBuilder: (context, i) {
-        switch (i) {
-          case 0:
-            return WeightSummaryCard(
-              latest: provider.latest!,
-              first: provider.first!,
-              change: provider.changeSinceFirst,
-              bmi: provider.bmi(heightCm),
-              goalKg: goalKg,
-            );
-          case 1:
-            return Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 16, 16, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8, bottom: 12),
-                        child: Text(
-                          'Evolución',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      WeightChart(entries: recent, goalKg: goalKg),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          case 2:
-            return const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: SectionHeader(title: 'Historial'),
-            );
-        }
-        final idx = i - _headerCount;
-        final entry = entries[idx];
-        final previous = idx + 1 < entries.length ? entries[idx + 1] : null;
-        return _WeightTile(
-          key: ValueKey(entry.id),
-          entry: entry,
-          delta: previous == null ? null : entry.weightKg - previous.weightKg,
-          onEdit: () => onEdit(entry),
-        );
-      },
+    final latest = provider.latest;
+    final text = Theme.of(context).textTheme;
+    final recent = entries
+        .where((e) => e.weightKg.isFinite)
+        .take(30)
+        .toList()
+        .reversed
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (provider.error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: LoadNotice(
+              message: 'No se pudo actualizar el peso. Recarga para comprobar tus registros.',
+              onRetry: provider.isLoading ? null : provider.load,
+            ),
+          )
+        else if (provider.isLoading && entries.isEmpty)
+          const Center(child: CircularProgressIndicator())
+        else if (latest == null)
+          const EmptyState(
+            icon: Icons.monitor_weight_outlined,
+            title: 'Sin registros de peso',
+            message: 'Puedes guardar una medición con su fecha y unidad.',
+          ),
+        if (latest != null) ...[
+          WeightSummaryCard(
+            latest: latest,
+            change: provider.changeSinceFirst,
+            bmi: provider.bmi(height),
+            goalKg: goal,
+          ),
+          const SizedBox(height: 12),
+        ],
+        FilledButton.icon(
+          onPressed: provider.isLoading ? null : _openForm,
+          icon: const Icon(Icons.add),
+          label: const Text('Registrar peso'),
+        ),
+        if (recent.length > 1) ...[
+          const SizedBox(height: 24),
+          Semantics(
+            header: true,
+            child: Text('Evolución', style: text.titleLarge),
+          ),
+          Text(
+            'Mediciones en kg · ${Fmt.date(recent.first.date)} a ${Fmt.date(recent.last.date)}',
+          ),
+          const SizedBox(height: 12),
+          WeightChart(entries: recent, goalKg: goal),
+          ChartValues(
+            values: [
+              for (final e in recent)
+                (label: Fmt.dateTime(e.date), value: Fmt.kg(e.weightKg)),
+            ],
+          ),
+        ],
+        if (entries.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Semantics(
+            header: true,
+            child: Text('Historial', style: text.titleLarge),
+          ),
+        ],
+      ],
     );
   }
 }
 
-class _WeightTile extends StatelessWidget {
-  const _WeightTile({
+class _WeightRow extends StatelessWidget {
+  const _WeightRow({
     super.key,
     required this.entry,
     required this.delta,
     required this.onEdit,
+    required this.onDelete,
+    required this.onDismiss,
   });
 
   final WeightEntry entry;
   final double? delta;
   final VoidCallback onEdit;
-
-  Future<void> _confirmDelete(BuildContext context) async {
-    final ok = await ConfirmDialog.show(
-      context,
-      'Eliminar registro',
-      '¿Eliminar el registro del ${Fmt.date(entry.date)}?',
-    );
-    if (ok && context.mounted) await _delete(context);
-  }
-
-  Future<void> _delete(BuildContext context) async {
-    final provider = context.read<WeightProvider>();
-    final id = entry.id;
-    if (id == null) return;
-    // El tile desaparece al borrar: se captura el messenger antes.
-    final messenger = ScaffoldMessenger.of(context);
-    await provider.delete(id);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: const Text('Registro eliminado'),
-          action: SnackBarAction(
-            label: 'Deshacer',
-            onPressed: () => provider.add(entry),
-          ),
-        ),
-      );
-  }
+  final VoidCallback onDelete;
+  final Future<void> Function() onDismiss;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Dismissible(
-        key: ValueKey('dismiss-${entry.id}'),
-        direction: DismissDirection.endToStart,
-        background: Container(
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 20),
-          decoration: BoxDecoration(
-            color: scheme.errorContainer,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
-        ),
-        onDismissed: (_) => _delete(context),
-        child: Card(
-          clipBehavior: Clip.antiAlias,
-          child: ListTile(
-            onTap: onEdit,
-            leading: CircleAvatar(
-              backgroundColor: AppColors.weight.withValues(alpha: 0.15),
-              child: const Icon(
-                Icons.monitor_weight_outlined,
-                color: AppColors.weight,
-              ),
-            ),
-            title: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              children: [
-                Text(
-                  Fmt.kg(entry.weightKg),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                if (delta != null) _DeltaBadge(delta: delta!),
-              ],
-            ),
-            subtitle: Text(
-              entry.note.isEmpty
-                  ? Fmt.date(entry.date)
-                  : '${Fmt.date(entry.date)} · ${entry.note}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: PopupMenuButton<String>(
-              tooltip: 'Más opciones',
-              onSelected: (v) =>
-                  v == 'edit' ? onEdit() : _confirmDelete(context),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Editar')),
-                PopupMenuItem(value: 'delete', child: Text('Eliminar')),
-              ],
-            ),
-          ),
-        ),
+    final difference = delta;
+    return Dismissible(
+      key: ValueKey('dismiss-${entry.id}'),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) async {
+        await onDismiss();
+        return false;
+      },
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 16),
+        color: scheme.errorContainer,
+        child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
       ),
-    );
-  }
-}
-
-class _DeltaBadge extends StatelessWidget {
-  const _DeltaBadge({required this.delta});
-
-  final double delta;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (delta.abs() < 0.05) {
-      return Text('=', style: TextStyle(color: scheme.onSurfaceVariant));
-    }
-    final up = delta > 0;
-    final color = up ? scheme.error : AppColors.steps;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          up ? Icons.arrow_upward : Icons.arrow_downward,
-          size: 14,
-          color: color,
-        ),
-        Text(
-          Fmt.kg(delta.abs()),
-          style: Theme.of(context).textTheme.labelMedium
-              ?.copyWith(color: color),
-        ),
-      ],
+      child: Column(
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            onTap: onEdit,
+            title: Text(Fmt.kg(entry.weightKg)),
+            subtitle: Text(
+              [
+                Fmt.date(entry.date),
+                if (difference != null && difference.isFinite)
+                  signedWeight(difference),
+                if (entry.note.isNotEmpty) entry.note,
+              ].join(' · '),
+            ),
+            trailing: PopupMenuButton<bool>(
+              tooltip: 'Opciones de la medición',
+              onSelected: (edit) => edit ? onEdit() : onDelete(),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: true, child: Text('Editar')),
+                PopupMenuItem(value: false, child: Text('Eliminar')),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+        ],
+      ),
     );
   }
 }

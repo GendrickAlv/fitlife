@@ -8,7 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/weight_entry.dart';
 
-/// Gráfico de línea suave con la evolución del peso.
+/// Gráfico de mediciones registradas con una referencia opcional.
 class WeightChart extends StatelessWidget {
   /// Crea el gráfico. [entries] debe estar en orden cronológico ascendente.
   const WeightChart({super.key, required this.entries, this.goalKg});
@@ -23,6 +23,7 @@ class WeightChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final showLabels = MediaQuery.textScalerOf(context).scale(12) <= 16;
     final values = [for (final e in entries) e.weightKg, ?goalKg];
     final lo = values.reduce(math.min);
     final hi = values.reduce(math.max);
@@ -37,6 +38,9 @@ class WeightChart extends StatelessWidget {
     return AspectRatio(
       aspectRatio: 1.6,
       child: LineChart(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 150),
         LineChartData(
           minX: entries.length == 1 ? -1 : 0,
           maxX: entries.length == 1 ? 1 : last.toDouble(),
@@ -54,8 +58,8 @@ class WeightChart extends StatelessWidget {
             rightTitles: const AxisTitles(),
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 40,
+                showTitles: showLabels,
+                reservedSize: 44,
                 interval: interval,
                 getTitlesWidget: (v, meta) {
                   // Solo marcas regulares: evita que min/max (p. ej. 79) se
@@ -76,8 +80,8 @@ class WeightChart extends StatelessWidget {
             ),
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 32,
+                showTitles: showLabels,
+                reservedSize: 36,
                 interval: 1,
                 getTitlesWidget: (v, meta) {
                   final i = v.round();
@@ -108,7 +112,7 @@ class WeightChart extends StatelessWidget {
                   strokeWidth: 1.5,
                   dashArray: const [6, 4],
                   label: HorizontalLineLabel(
-                    show: true,
+                    show: showLabels,
                     alignment: Alignment.topRight,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: scheme.tertiary,
@@ -140,22 +144,9 @@ class WeightChart extends StatelessWidget {
                 for (var i = 0; i < entries.length; i++)
                   FlSpot(i.toDouble(), entries[i].weightKg),
               ],
-              isCurved: true,
-              preventCurveOverShooting: true,
-              color: AppColors.weight,
+              color: AppColors.of(context).weight.accent,
               barWidth: 3,
               dotData: FlDotData(show: entries.length <= 15),
-              belowBarData: BarAreaData(
-                show: true,
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.weight.withValues(alpha: 0.35),
-                    AppColors.weight.withValues(alpha: 0),
-                  ],
-                ),
-              ),
             ),
           ],
         ),

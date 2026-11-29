@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Cabecera de sección con acción opcional.
+/// Encabezado visible y anunciado al recorrer la pantalla.
 class SectionHeader extends StatelessWidget {
-  /// Crea una cabecera de sección.
   const SectionHeader({
     super.key,
     required this.title,
@@ -16,18 +15,16 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
         children: [
-          Expanded(
-            child: Text(
-              title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          Semantics(
+            header: true,
+            child: Text(title, style: Theme.of(context).textTheme.titleLarge),
           ),
           if (actionLabel != null && onAction != null)
             TextButton(onPressed: onAction, child: Text(actionLabel!)),

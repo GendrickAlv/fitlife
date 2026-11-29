@@ -72,16 +72,19 @@ class CategoryStyle {
     _ => Icons.sports_gymnastics,
   };
 
-  /// Color de la [category].
-  static Color color(String category) => switch (category) {
-    'Fuerza' => const Color(0xFFE53935),
-    'Cardio' => const Color(0xFFFB8C00),
-    'HIIT' => const Color(0xFFD81B60),
-    'Flexibilidad' => const Color(0xFF8E24AA),
-    'Yoga' => const Color(0xFF3949AB),
-    'Deporte' => const Color(0xFF43A047),
-    _ => const Color(0xFF607D8B),
-  };
+  /// Paleta cualitativa de categorías. El nombre acompaña siempre al color.
+  static Color color(BuildContext context, String category) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return switch (category) {
+      'Fuerza' => Color(dark ? 0xFFE5B58F : 0xFF8A5132),
+      'Cardio' => Color(dark ? 0xFF8FC9E7 : 0xFF246B92),
+      'HIIT' => Color(dark ? 0xFFF0AAC3 : 0xFF88425B),
+      'Flexibilidad' => Color(dark ? 0xFFD7BBEB : 0xFF735386),
+      'Yoga' => Color(dark ? 0xFF9BCBBF : 0xFF3B6960),
+      'Deporte' => Color(dark ? 0xFFD7CF9F : 0xFF6E602D),
+      _ => Color(dark ? 0xFFCAD1D8 : 0xFF515B65),
+    };
+  }
 }
 
 /// Metas por defecto.

@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
 import '../../data/models/challenge.dart';
 import '../../providers/challenge_provider.dart';
+import '../../widgets/fit_life_layout.dart';
 import '../../widgets/app_snack.dart';
 
 /// Formulario para crear o editar un desafío semanal.
@@ -135,115 +136,111 @@ class _ChallengeFormScreenState extends State<ChallengeFormScreen> {
       appBar: AppBar(
         title: Text(_isEditing ? 'Editar desafío' : 'Nuevo desafío'),
       ),
-      body: Form(
-        key: _formKey,
-        autovalidateMode: _autovalidate,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _title,
-              maxLength: 50,
-              textInputAction: TextInputAction.next,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Título',
-                prefixIcon: Icon(Icons.emoji_events_outlined),
-                border: OutlineInputBorder(),
-              ),
-              validator: (v) =>
-                  Validators.required(v, 'El título') ??
-                  Validators.maxLength(50)(v),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _description,
-              maxLength: 200,
-              maxLines: 3,
-              textInputAction: TextInputAction.next,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Descripción (opcional)',
-                prefixIcon: Icon(Icons.notes),
-                border: OutlineInputBorder(),
-              ),
-              validator: Validators.maxLength(200),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Tipo de desafío',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final t in ChallengeType.values)
-                  ChoiceChip(
-                    key: ValueKey('type_${t.name}'),
-                    avatar: Icon(t.icon, size: 18),
-                    label: Text(t.label),
-                    selected: _type == t,
-                    onSelected: (_) => setState(() => _type = t),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              key: const ValueKey('target_field'),
-              controller: _target,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText: 'Objetivo',
-                suffixText: _type.unit,
-                helperText:
-                    'Máximo ${Fmt.integer(ChallengeFormScreen.maxTarget(_type))} ${_type.unit}',
-                prefixIcon: const Icon(Icons.flag_outlined),
-                border: const OutlineInputBorder(),
-              ),
-              validator: _validateTarget,
-            ),
-            const SizedBox(height: 16),
-            Text('Semana', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            SegmentedButton<DateTime>(
-              emptySelectionAllowed: true,
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: _thisWeek,
-                  label: const Text('Esta semana'),
+      body: PageWidth(
+        child: Form(
+          key: _formKey,
+          autovalidateMode: _autovalidate,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              TextFormField(
+                controller: _title,
+                maxLength: 50,
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Título',
+                  prefixIcon: Icon(Icons.emoji_events_outlined),
+                  border: OutlineInputBorder(),
                 ),
-                ButtonSegment(
-                  value: _nextWeek,
-                  label: const Text('Próxima semana'),
+                validator: (v) =>
+                    Validators.required(v, 'El título') ??
+                    Validators.maxLength(50)(v),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _description,
+                maxLength: 200,
+                maxLines: 3,
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Descripción (opcional)',
+                  prefixIcon: Icon(Icons.notes),
+                  border: OutlineInputBorder(),
                 ),
-              ],
-              selected: {
-                if (_weekStart == _thisWeek || _weekStart == _nextWeek)
-                  _weekStart,
-              },
-              onSelectionChanged: (s) {
-                if (s.isNotEmpty) setState(() => _weekStart = s.first);
-              },
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${Fmt.date(_weekStart)} - '
-              '${Fmt.date(DateTime(_weekStart.year, _weekStart.month, _weekStart.day + 6))}',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _saving ? null : _save,
-              icon: const Icon(Icons.check),
-              label: Text(_isEditing ? 'Guardar cambios' : 'Crear desafío'),
-            ),
-          ],
+                validator: Validators.maxLength(200),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Tipo de desafío',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final t in ChallengeType.values)
+                    ChoiceChip(
+                      key: ValueKey('type_${t.name}'),
+                      avatar: Icon(t.icon, size: 18),
+                      label: Text(t.label),
+                      selected: _type == t,
+                      onSelected: (_) => setState(() => _type = t),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                key: const ValueKey('target_field'),
+                controller: _target,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Objetivo',
+                  suffixText: _type.unit,
+                  helperText:
+                      'Máximo ${Fmt.integer(ChallengeFormScreen.maxTarget(_type))} ${_type.unit}',
+                  prefixIcon: const Icon(Icons.flag_outlined),
+                  border: const OutlineInputBorder(),
+                ),
+                validator: _validateTarget,
+              ),
+              const SizedBox(height: 16),
+              Text('Semana', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (week, label) in [
+                    (_thisWeek, 'Esta semana'),
+                    (_nextWeek, 'Próxima semana'),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _weekStart == week,
+                      onSelected: (_) => setState(() => _weekStart = week),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${Fmt.date(_weekStart)} - '
+                '${Fmt.date(DateTime(_weekStart.year, _weekStart.month, _weekStart.day + 6))}',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: const Icon(Icons.check),
+                label: Text(_isEditing ? 'Guardar cambios' : 'Crear desafío'),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -2,27 +2,18 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants.dart';
+import '../../../core/utils/formatters.dart';
 import 'chart_card.dart';
 
-/// Gráfico circular de sesiones por categoría con leyenda de porcentajes.
-class CategoryPieChart extends StatefulWidget {
-  /// Crea el gráfico con las sesiones por categoría ([counts]).
+/// Distribución de sesiones con cifras visibles por categoría.
+class CategoryPieChart extends StatelessWidget {
   const CategoryPieChart({super.key, required this.counts});
 
-  /// Categoría y número de sesiones, ordenado de mayor a menor.
   final List<MapEntry<String, int>> counts;
 
   @override
-  State<CategoryPieChart> createState() => _CategoryPieChartState();
-}
-
-class _CategoryPieChartState extends State<CategoryPieChart> {
-  int _touched = -1;
-
-  @override
   Widget build(BuildContext context) {
-    final counts = widget.counts;
-    final total = counts.fold<int>(0, (s, e) => s + e.value);
+    final total = counts.fold(0, (sum, item) => sum + item.value);
     if (total == 0) {
       return const ChartCard(
         title: 'Sesiones por categoría',
@@ -32,84 +23,52 @@ class _CategoryPieChartState extends State<CategoryPieChart> {
         ),
       );
     }
-    final theme = Theme.of(context);
+    final text = Theme.of(context).textTheme;
     return ChartCard(
       title: 'Sesiones por categoría',
-      height: 160,
-      child: Row(
+      height: 144,
+      footer: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            flex: 5,
-            child: PieChart(
-              PieChartData(
-                sectionsSpace: 2,
-                centerSpaceRadius: 30,
-                pieTouchData: PieTouchData(
-                  touchCallback: (event, response) {
-                    final i =
-                        response?.touchedSection?.touchedSectionIndex ?? -1;
-                    final next = event.isInterestedForInteractions ? i : -1;
-                    if (next != _touched) setState(() => _touched = next);
-                  },
-                ),
-                sections: [
-                  for (var i = 0; i < counts.length; i++)
-                    PieChartSectionData(
-                      value: counts[i].value.toDouble(),
-                      color: CategoryStyle.color(counts[i].key),
-                      radius: i == _touched ? 52 : 44,
-                      title: i == _touched
-                          ? '${counts[i].key}\n${counts[i].value}'
-                          : '',
-                      titleStyle: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+          for (final item in counts)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 2,
+                children: [
+                  Text(item.key, style: text.bodyMedium),
+                  Text(
+                    '${Fmt.plural(item.value, 'sesión', 'sesiones')} · ${(item.value * 100 / total).round()}%',
+                    style: text.labelMedium,
+                  ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 6,
-            child: ListView(
-              children: [
-                for (final e in counts)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: CategoryStyle.color(e.key),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            e.key,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ),
-                        Text(
-                          '${(e.value * 100 / total).round()}%',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
         ],
+      ),
+      child: ExcludeSemantics(
+        child: PieChart(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 150),
+          PieChartData(
+            sectionsSpace: counts.length == 1 ? 0 : 2,
+            centerSpaceRadius: 42,
+            pieTouchData: PieTouchData(enabled: false),
+            sections: [
+              for (final item in counts)
+                PieChartSectionData(
+                  value: item.value.toDouble(),
+                  color: CategoryStyle.color(context, item.key),
+                  radius: 18,
+                  showTitle: false,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

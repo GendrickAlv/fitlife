@@ -25,12 +25,16 @@ class HydrationWeekChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final showLabels = MediaQuery.textScalerOf(context).scale(12) <= 16;
     final days = totals.keys.toList();
     final maxValue = totals.values.fold(goalMl, math.max);
-    final maxY = (maxValue * 1.2 / 500).ceil() * 500.0;
+    final maxY = math.max(500.0, (maxValue * 1.2 / 500).ceil() * 500.0);
     return AspectRatio(
       aspectRatio: 1.7,
       child: BarChart(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 150),
         BarChartData(
           maxY: maxY,
           minY: 0,
@@ -47,8 +51,8 @@ class HydrationWeekChart extends StatelessWidget {
             rightTitles: const AxisTitles(),
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 36,
+                showTitles: showLabels,
+                reservedSize: 42,
                 interval: maxY / 4,
                 getTitlesWidget: (v, meta) => SideTitleWidget(
                   meta: meta,
@@ -61,8 +65,8 @@ class HydrationWeekChart extends StatelessWidget {
             ),
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 28,
+                showTitles: showLabels,
+                reservedSize: 30,
                 getTitlesWidget: (v, meta) {
                   final i = v.toInt();
                   if (i < 0 || i >= days.length) return const SizedBox.shrink();
@@ -110,9 +114,7 @@ class HydrationWeekChart extends StatelessWidget {
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(6),
                     ),
-                    color: totals[days[i]]! >= goalMl
-                        ? AppColors.steps
-                        : AppColors.water,
+                    color: AppColors.of(context).water.accent,
                   ),
                 ],
               ),

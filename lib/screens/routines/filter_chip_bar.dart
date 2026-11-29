@@ -16,7 +16,7 @@ class FilterChipSpec {
   final IconData? icon;
 }
 
-/// Fila horizontal desplazable de [FilterChip].
+/// Filtros desplazables que pasan a varias líneas con texto ampliado.
 class FilterChipBar extends StatelessWidget {
   /// Crea la barra de chips.
   const FilterChipBar({super.key, required this.chips});
@@ -25,25 +25,21 @@ class FilterChipBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: chips.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final c = chips[i];
-          return Center(
-            child: FilterChip(
-              label: Text(c.label),
-              avatar: c.icon == null ? null : Icon(c.icon, size: 18),
-              selected: c.selected,
-              onSelected: (_) => c.onTap(),
-            ),
-          );
-        },
-      ),
+    final filters = [
+      for (final chip in chips)
+        FilterChip(
+          label: Text(chip.label),
+          avatar: chip.icon == null ? null : Icon(chip.icon, size: 18),
+          selected: chip.selected,
+          onSelected: (_) => chip.onTap(),
+        ),
+    ];
+    if (MediaQuery.textScalerOf(context).scale(14) > 19) {
+      return Wrap(spacing: 8, runSpacing: 4, children: filters);
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(spacing: 8, children: filters),
     );
   }
 }

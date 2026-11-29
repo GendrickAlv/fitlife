@@ -1,87 +1,53 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Datos de una tarjeta de resumen.
 class SummaryItem {
-  /// Crea un dato de resumen.
-  const SummaryItem(this.icon, this.label, this.value, {this.color});
+  const SummaryItem(this.label, this.value);
 
-  /// Icono.
-  final IconData icon;
-
-  /// Etiqueta corta.
   final String label;
-
-  /// Valor ya formateado.
   final String value;
-
-  /// Color de acento (por defecto el primario).
-  final Color? color;
 }
 
-/// Cuadrícula de dos columnas con resúmenes numéricos.
+/// Una sola superficie para los totales del período.
 class SummaryTiles extends StatelessWidget {
-  /// Crea la cuadrícula.
   const SummaryTiles({super.key, required this.items});
 
-  /// Elementos a mostrar.
   final List<SummaryItem> items;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final w = (c.maxWidth - 12) / 2;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final it in items)
-              SizedBox(
-                width: w,
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
+    return Card(
+      color: theme.colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide =
+                constraints.maxWidth >= 230 &&
+                MediaQuery.textScalerOf(context).scale(16) <= 22;
+            final width = wide
+                ? (constraints.maxWidth - 12) / 2
+                : constraints.maxWidth;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final item in items)
+                  SizedBox(
+                    width: width,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          it.icon,
-                          color: it.color ?? theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  it.value,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                it.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        Text(item.label, style: theme.textTheme.bodyMedium),
+                        Text(item.value, style: theme.textTheme.titleLarge),
                       ],
                     ),
                   ),
-                ),
-              ),
-          ],
-        );
-      },
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 }
