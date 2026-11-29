@@ -27,7 +27,9 @@ El script desactiva la telemetría de la CLI con `HYPERFRAMES_NO_TELEMETRY=1` y 
 media/hyperframes/
   package.json / package-lock.json   versiones fijadas
   shared/rig.js                      figura, zonas musculares, equipamiento y cinemática
-  compositions/<id>.js               un archivo por ejercicio: cámara, duración y pose(t)
+  shared/catalog-poses.js            articulaciones y utilidades comunes de las fichas añadidas
+  compositions/<id>.js               variantes originales con cámara, duración y pose(t)
+  compositions/catalog/*.js         variantes del resto del catálogo por familia de movimiento
   scripts/build.mjs                  validación, proyecto HyperFrames, check, render, póster y manifiesto
   preview.html                       revisión rápida de fotogramas en el navegador
   build/, renders/                   generados (ignorados por Git)
@@ -64,34 +66,34 @@ assets/exercises/
 cd media/hyperframes
 node scripts/build.mjs --validate
 node scripts/build.mjs --check --only strength_push_up
-node scripts/build.mjs --render
+node scripts/build.mjs --render --jobs 2 --workers 1
+node scripts/build.mjs --verify
 ```
 
 `--render` hace lo siguiente por cada clip:
 
-1. Ejecuta `hyperframes render` a 30 fps y 540 × 540, con calidad `standard`.
-2. Recodifica con FFmpeg a H.264 Main 3.1, `yuv420p`, sin audio, CRF 30 y `+faststart`. Este perfil es compatible con los decodificadores de Android.
-3. Extrae el póster JPG en `posterTime`.
-4. Actualiza `assets/exercises/media_manifest.json` con ruta, vista, duración, resolución, códec, bytes, versión del rig y de HyperFrames, fecha, estado de revisión y errores cinemáticos medidos.
+1. Exporta el proyecto en HyperFrames a 512 × 512 y 30 fps. La figura, los músculos y la cámara conservan las coordenadas del rig.
+2. Produce un MP4 con H.264 Constrained Baseline nivel 3.1, `yuv420p`, CRF 17, sin cuadros B, sin audio y con fotogramas clave cada segundo. La resolución es múltiplo de 16. El perfil queda registrado como `avc-baseline-512-v1`. [Formatos de Android](https://developer.android.com/media/platform/supported-formats)
+3. Genera el póster JPG en `posterTime` y comprueba con FFprobe el perfil, resolución, duración y frecuencia efectivos antes de copiar los archivos a la app.
+4. Actualiza `assets/exercises/media_manifest.json` con el archivo, perfil, vista, medidas y estado de revisión.
 
-Los parámetros se eligieron por estas razones:
+Usa `--only id,otro_id` para un subconjunto. Usa `--resume` para continuar una exportación completa, conservando las entradas de este perfil cuyos archivos coincidan con el manifiesto. Después de editar una composición, vuelve a exportarla con `--only`. Las fichas de ritmo lento suelen mostrar una repetición completa. Cardio y algunos intervalos incluyen ciclos consecutivos dentro del mismo clip.
 
-- **Lienzo cuadrado de 540 px.** Encaja en la ficha a cualquier ancho.
-- **30 fps.** Da un movimiento suave.
-- **Entre 6 y 8 s.** Cubre dos repeticiones o un ciclo completo de una postura.
-- **Tamaño.** Los colores planos comprimen muy bien, y cada clip ocupa entre 20 y 60 KB, muy por debajo del presupuesto de 0,2–0,6 MB por clip.
+`--verify` comprueba la cobertura, los tamaños del manifiesto y el perfil real. También decodifica todos los fotogramas con FFmpeg y comprueba que cada ficha tenga un MP4 distinto.
 
 ## Añadir una demostración
 
 1. La ficha debe existir en `catalog.json` y tener instrucciones revisadas.
-2. Crea `compositions/<id>.js` a partir del ejemplo más parecido (pechadas, sentadilla, curl, jalón, jumping jack o gato-vaca). Define `camera`, `duration`, un número entero de ciclos, `posterTime`, `contacts` y `pose(t)`.
+2. Registra el ID en el archivo de su familia bajo `compositions/catalog/` con `FitLifeMotions.define`. Define la posición, los apoyos y el equipo a partir de las instrucciones de la ficha. Para un movimiento singular puedes usar una composición individual con `camera`, `duration`, `posterTime`, `contacts` y `pose(t)`.
 3. Revisa con `preview.html?ex=<id>&n=8&size=200` (servido con `python -m http.server` desde `media/hyperframes`), `--validate` y `--check`. Mira el contact sheet: inicio, fase media, final y retorno.
 4. Haz el render y ejecuta `flutter test test/training_library_test.dart`, que comprueba que cada medio del manifiesto existe y corresponde a una ficha.
 5. Un clip nuevo queda en `reviewStatus: "pending_review"` hasta que el equipo, y de ser posible un profesional, revise la técnica.
 
-Si un movimiento no se puede representar correctamente en 2D, se deja sin clip. La ficha conserva sus instrucciones y muestra «Demostración no disponible», y la falta queda registrada en el informe. No se reutiliza el clip de otro ejercicio.
+El catálogo completo exige una correspondencia de un ejercicio, un MP4 y un póster por ID. El reproductor conserva el póster y el texto de la ficha como alternativa cuando falta un archivo o el dispositivo no puede reproducirlo.
 
 ## Reproducción en Flutter
+
+En el Pixel 10 Pro virtual, **Abdominales cortos** mostraba bloques al reproducir la exportación anterior (H.264 Main, 540 × 540, dos cuadros B). Un fotograma extraído del mismo archivo con FFmpeg conservaba la figura. En ese Pixel, la exportación a 512 × 512 con Constrained Baseline reprodujo el movimiento con la figura intacta.
 
 `ExerciseDemo` (`lib/screens/routines/library/exercise_demo.dart`) usa `video_player` con `VideoPlayerController.asset`:
 
@@ -103,4 +105,4 @@ Si un movimiento no se puede representar correctamente en 2D, se deja sin clip. 
 
 ## Presupuesto
 
-El presupuesto orientativo es de 25 MB para todo el conjunto. El tamaño real de los clips se registra en el manifiesto y en el [informe](TRAINING_LIBRARY_REPORT.md). Con el tamaño actual, cubrir más de 100 fichas costaría alrededor de 5 MB, así que el límite real es el tiempo de autoría y revisión, no el almacenamiento.
+El presupuesto orientativo es de 25 MB para todo el conjunto. El manifiesto registra los bytes reales de cada MP4 y póster. El informe original recoge los resultados del primer lote de 32 clips. [Informe de la biblioteca](TRAINING_LIBRARY_REPORT.md)

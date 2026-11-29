@@ -76,16 +76,22 @@ void main() {
       },
     );
 
-    test('cada medio declarado existe y corresponde a una ficha', () {
+    test('cada ficha tiene su propia demostración local compatible', () {
       final manifest = _json(ExerciseCatalogRepository.manifestAsset);
       final media = (manifest['media'] as Map).cast<String, Object?>();
-      expect(media, isNotEmpty);
+      expect(media.keys, unorderedEquals(_ids(catalog.exercises)));
       for (final entry in media.entries) {
         final m = (entry.value as Map).cast<String, Object?>();
         expect(catalog.byId(entry.key), isNotNull, reason: entry.key);
-        expect(File(m['video'] as String).existsSync(), isTrue);
-        expect(File(m['poster'] as String).existsSync(), isTrue);
-        expect(m['video'], contains(entry.key));
+        final video = File(m['video'] as String);
+        final poster = File(m['poster'] as String);
+        expect(m['video'], 'assets/exercises/videos/${entry.key}.mp4');
+        expect(m['poster'], 'assets/exercises/posters/${entry.key}.jpg');
+        expect(video.lengthSync(), allOf(greaterThan(0), m['bytes']));
+        expect(poster.lengthSync(), allOf(greaterThan(0), m['posterBytes']));
+        expect(m['encoding'], 'avc-baseline-512-v1');
+        expect(m['codec'], 'h264 Constrained Baseline');
+        expect([m['width'], m['height'], m['fps']], [512, 512, 30]);
         expect(catalog.byId(entry.key)!.media, isNotNull);
       }
       expect(catalog.byId('strength_push_up')!.media, isNotNull);

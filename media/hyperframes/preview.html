@@ -17,6 +17,13 @@
 <div id="out"></div>
 <svg id="stage" viewBox="0 0 540 540" style="display:none"></svg>
 <script src="shared/rig.js"></script>
+<script src="shared/catalog-poses.js"></script>
+<script src="compositions/catalog/bodyweight.js"></script>
+<script src="compositions/catalog/cardio.js"></script>
+<script src="compositions/catalog/mobility.js"></script>
+<script src="compositions/catalog/strength-lower.js"></script>
+<script src="compositions/catalog/strength-upper.js"></script>
+<script src="compositions/catalog/yoga.js"></script>
 <script>
 (async function () {
   const q = new URLSearchParams(location.search);
@@ -27,7 +34,18 @@
   const out = document.getElementById('out');
   const stage = document.getElementById('stage');
   for (const id of ids) {
-    await new Promise((ok, err) => { const s = document.createElement('script'); s.src = `compositions/${id}.js`; s.onload = ok; s.onerror = err; document.body.appendChild(s); });
+    const authored = window.FitLifeMotions.exercises[id];
+    if (authored) {
+      window.FITLIFE_EXERCISE = authored;
+    } else {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = `compositions/${encodeURIComponent(id)}.js`;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.body.appendChild(script);
+      });
+    }
     const ex = window.FITLIFE_EXERCISE;
     const row = document.createElement('div');
     row.innerHTML = `<h2>${id} · ${ex.duration} s</h2>`;
