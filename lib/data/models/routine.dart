@@ -1,14 +1,50 @@
 import 'dart:convert';
 
-/// Ejercicio dentro de una rutina.
+/// Cómo se mide un ejercicio dentro de una rutina.
+///
+/// Las rutinas guardadas antes de la biblioteca no tienen este dato y se leen
+/// como [repetitions], que es el único tipo que existía.
+enum ExerciseTracking {
+  /// Series de repeticiones (y peso opcional).
+  repetitions,
+
+  /// Series de una duración en segundos (planchas, posturas, intervalos).
+  duration,
+
+  /// Distancia en kilómetros, con duración opcional (caminar, correr).
+  distance;
+
+  /// Valor guardado en el JSON de la rutina.
+  String get key => name;
+
+  /// Lee el valor guardado; desconocido o ausente equivale a repeticiones.
+  static ExerciseTracking parse(Object? value) => switch (value) {
+    'duration' => ExerciseTracking.duration,
+    'distance' => ExerciseTracking.distance,
+    _ => ExerciseTracking.repetitions,
+  };
+}
+
+/// Ejercicio dentro de una rutina (la prescripción elegida por el usuario).
+///
+/// No es el catálogo: guarda una copia del nombre y de los valores elegidos.
+/// [catalogExerciseId] solo enlaza con la ficha de la biblioteca; si esa ficha
+/// cambia o se retira, la rutina conserva sus valores.
 class Exercise {
   /// Crea un ejercicio.
+  ///
+  /// Con [ExerciseTracking.duration] o [ExerciseTracking.distance], [reps]
+  /// vale 0 porque no aplica.
   const Exercise({
     required this.name,
     required this.sets,
     required this.reps,
     this.weightKg,
     this.restSeconds,
+    this.catalogExerciseId,
+    this.tracking = ExerciseTracking.repetitions,
+    this.durationSeconds,
+    this.distanceKm,
   });
 
   final String name;
@@ -17,6 +53,18 @@ class Exercise {
   final double? weightKg;
   final int? restSeconds;
 
+  /// ID estable de la ficha de la biblioteca, si viene de ella.
+  final String? catalogExerciseId;
+
+  /// Tipo de medida.
+  final ExerciseTracking tracking;
+
+  /// Segundos por serie (duración) o duración opcional (distancia).
+  final int? durationSeconds;
+
+  /// Kilómetros por serie (distancia).
+  final double? distanceKm;
+
   /// Copia con cambios.
   Exercise copyWith({
     String? name,
@@ -24,30 +72,48 @@ class Exercise {
     int? reps,
     double? weightKg,
     int? restSeconds,
+    String? catalogExerciseId,
+    ExerciseTracking? tracking,
+    int? durationSeconds,
+    double? distanceKm,
   }) => Exercise(
     name: name ?? this.name,
     sets: sets ?? this.sets,
     reps: reps ?? this.reps,
     weightKg: weightKg ?? this.weightKg,
     restSeconds: restSeconds ?? this.restSeconds,
+    catalogExerciseId: catalogExerciseId ?? this.catalogExerciseId,
+    tracking: tracking ?? this.tracking,
+    durationSeconds: durationSeconds ?? this.durationSeconds,
+    distanceKm: distanceKm ?? this.distanceKm,
   );
 
-  /// Serializa a JSON.
+  /// Serializa a JSON. Las claves históricas no cambian; las nuevas solo se
+  /// escriben cuando tienen valor, así una rutina por repeticiones sin enlace
+  /// al catálogo queda igual que antes.
   Map<String, Object?> toJson() => {
     'name': name,
     'sets': sets,
     'reps': reps,
     'weightKg': weightKg,
     'restSeconds': restSeconds,
+    if (catalogExerciseId != null) 'catalogExerciseId': catalogExerciseId,
+    if (tracking != ExerciseTracking.repetitions) 'tracking': tracking.key,
+    if (durationSeconds != null) 'durationSeconds': durationSeconds,
+    if (distanceKm != null) 'distanceKm': distanceKm,
   };
 
-  /// Crea desde JSON.
+  /// Crea desde JSON, también desde rutinas anteriores sin los campos nuevos.
   factory Exercise.fromJson(Map<String, Object?> json) => Exercise(
     name: json['name'] as String,
     sets: (json['sets'] as num).toInt(),
-    reps: (json['reps'] as num).toInt(),
+    reps: (json['reps'] as num? ?? 0).toInt(),
     weightKg: (json['weightKg'] as num?)?.toDouble(),
     restSeconds: (json['restSeconds'] as num?)?.toInt(),
+    catalogExerciseId: json['catalogExerciseId'] as String?,
+    tracking: ExerciseTracking.parse(json['tracking']),
+    durationSeconds: (json['durationSeconds'] as num?)?.toInt(),
+    distanceKm: (json['distanceKm'] as num?)?.toDouble(),
   );
 
   @override
@@ -57,10 +123,24 @@ class Exercise {
       other.sets == sets &&
       other.reps == reps &&
       other.weightKg == weightKg &&
-      other.restSeconds == restSeconds;
+      other.restSeconds == restSeconds &&
+      other.catalogExerciseId == catalogExerciseId &&
+      other.tracking == tracking &&
+      other.durationSeconds == durationSeconds &&
+      other.distanceKm == distanceKm;
 
   @override
-  int get hashCode => Object.hash(name, sets, reps, weightKg, restSeconds);
+  int get hashCode => Object.hash(
+    name,
+    sets,
+    reps,
+    weightKg,
+    restSeconds,
+    catalogExerciseId,
+    tracking,
+    durationSeconds,
+    distanceKm,
+  );
 }
 
 /// Rutina de entrenamiento (tabla `routines`).

@@ -1,0 +1,1046 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "tpl_home_strength",
+      "name": "Fuerza en casa",
+      "modality": "strength",
+      "routineCategory": "Fuerza",
+      "difficulty": "beginner",
+      "equipment": [
+        "bodyweight",
+        "mat"
+      ],
+      "locations": [
+        "home"
+      ],
+      "estimatedMinutes": 30,
+      "description": "Circuito de fuerza general con peso corporal para hacer en casa. Ajusta repeticiones y descansos según tu nivel.",
+      "exercises": [
+        {
+          "exerciseId": "strength_push_up",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_squat",
+          "sets": 3,
+          "reps": 12,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_glute_bridge",
+          "sets": 3,
+          "reps": 12,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 45
+        },
+        {
+          "exerciseId": "strength_bird_dog",
+          "sets": 3,
+          "reps": 8,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 45
+        },
+        {
+          "exerciseId": "strength_plank",
+          "sets": 3,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 45
+        },
+        {
+          "exerciseId": "strength_lunge",
+          "sets": 3,
+          "reps": 8,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "id": "tpl_chest_gym",
+      "name": "Pecho en gimnasio",
+      "modality": "strength",
+      "routineCategory": "Fuerza",
+      "difficulty": "intermediate",
+      "equipment": [
+        "barbell",
+        "bench",
+        "dumbbell",
+        "machine",
+        "bodyweight",
+        "mat"
+      ],
+      "locations": [
+        "gym"
+      ],
+      "estimatedMinutes": 40,
+      "description": "Rutina centrada en el pecho con barra, mancuernas y máquina. Selecciona cargas que te permitan mantener la técnica.",
+      "exercises": [
+        {
+          "exerciseId": "strength_barbell_bench_press",
+          "sets": 3,
+          "reps": 8,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 90
+        },
+        {
+          "exerciseId": "strength_incline_dumbbell_press",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_machine_chest_press",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_dumbbell_chest_fly",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_push_up",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "id": "tpl_back_gym",
+      "name": "Espalda en gimnasio",
+      "modality": "strength",
+      "routineCategory": "Fuerza",
+      "difficulty": "intermediate",
+      "equipment": [
+        "machine",
+        "cable",
+        "dumbbell",
+        "bench"
+      ],
+      "locations": [
+        "gym"
+      ],
+      "estimatedMinutes": 40,
+      "description": "Rutina de espalda con jalones, remos y aperturas posteriores. Prioriza el control del movimiento sobre la carga.",
+      "exercises": [
+        {
+          "exerciseId": "strength_lat_pulldown",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_seated_cable_row",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_dumbbell_row",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_incline_reverse_fly",
+          "sets": 3,
+          "reps": 12,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_dumbbell_shrug",
+          "sets": 3,
+          "reps": 12,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "id": "tpl_legs",
+      "name": "Piernas",
+      "modality": "strength",
+      "routineCategory": "Fuerza",
+      "difficulty": "intermediate",
+      "equipment": [
+        "dumbbell",
+        "machine",
+        "bodyweight"
+      ],
+      "locations": [
+        "gym"
+      ],
+      "estimatedMinutes": 45,
+      "description": "Rutina de tren inferior con ejercicios de sentadilla, bisagra de cadera y máquinas. Ajusta las cargas a tu nivel.",
+      "exercises": [
+        {
+          "exerciseId": "strength_goblet_squat",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_leg_press",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 90
+        },
+        {
+          "exerciseId": "strength_romanian_deadlift",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_seated_leg_curl",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_lateral_lunge",
+          "sets": 3,
+          "reps": 8,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_calf_raise",
+          "sets": 3,
+          "reps": 15,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 45
+        }
+      ]
+    },
+    {
+      "id": "tpl_upper_body",
+      "name": "Tren superior",
+      "modality": "strength",
+      "routineCategory": "Fuerza",
+      "difficulty": "intermediate",
+      "equipment": [
+        "dumbbell",
+        "bench"
+      ],
+      "locations": [
+        "gym",
+        "home"
+      ],
+      "estimatedMinutes": 40,
+      "description": "Combinación de empujes, tracción y brazos con mancuernas y banco. Pensada como ejemplo editable.",
+      "exercises": [
+        {
+          "exerciseId": "strength_dumbbell_bench_press",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_dumbbell_row",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_dumbbell_shoulder_press",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_dumbbell_curl",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_dumbbell_triceps_extension",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_dumbbell_lateral_raise",
+          "sets": 3,
+          "reps": 12,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "id": "tpl_full_body_dumbbell",
+      "name": "Full body con mancuernas",
+      "modality": "strength",
+      "routineCategory": "Fuerza",
+      "difficulty": "beginner",
+      "equipment": [
+        "dumbbell",
+        "bench",
+        "bodyweight",
+        "mat"
+      ],
+      "locations": [
+        "gym",
+        "home"
+      ],
+      "estimatedMinutes": 40,
+      "description": "Rutina de cuerpo completo que solo requiere mancuernas y un banco. Una buena base para empezar a entrenar con peso.",
+      "exercises": [
+        {
+          "exerciseId": "strength_goblet_squat",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_dumbbell_bench_press",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_dumbbell_row",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_romanian_deadlift",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_dumbbell_shoulder_press",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_plank",
+          "sets": 3,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 45
+        }
+      ]
+    },
+    {
+      "id": "tpl_calisthenics_basic",
+      "name": "Calistenia básica",
+      "modality": "calisthenics",
+      "routineCategory": "Fuerza",
+      "difficulty": "beginner",
+      "equipment": [
+        "bodyweight",
+        "pullup_bar",
+        "mat"
+      ],
+      "locations": [
+        "home",
+        "outdoor"
+      ],
+      "estimatedMinutes": 30,
+      "description": "Progresiones de peso corporal para empezar: pechadas inclinadas, remo invertido y trabajo de piernas y core.",
+      "exercises": [
+        {
+          "exerciseId": "calisthenics_incline_push_up",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "calisthenics_inverted_row",
+          "sets": 3,
+          "reps": 8,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "calisthenics_split_squat",
+          "sets": 3,
+          "reps": 8,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_glute_bridge",
+          "sets": 3,
+          "reps": 12,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 45
+        },
+        {
+          "exerciseId": "strength_plank",
+          "sets": 3,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 45
+        },
+        {
+          "exerciseId": "calisthenics_squat_to_calf_raise",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "id": "tpl_hiit_no_equipment",
+      "name": "HIIT sin equipo",
+      "modality": "hiit",
+      "routineCategory": "HIIT",
+      "difficulty": "intermediate",
+      "equipment": [
+        "bodyweight",
+        "mat"
+      ],
+      "locations": [
+        "home",
+        "outdoor"
+      ],
+      "estimatedMinutes": 20,
+      "description": "Intervalos de ejercicios con peso corporal. Incluye saltos; elige la opción de bajo impacto si lo prefieres.",
+      "exercises": [
+        {
+          "exerciseId": "hiit_jumping_jack",
+          "sets": 3,
+          "reps": null,
+          "seconds": 30,
+          "distanceKm": null,
+          "restSeconds": 30
+        },
+        {
+          "exerciseId": "hiit_mountain_climber",
+          "sets": 3,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 40
+        },
+        {
+          "exerciseId": "hiit_squat_jump",
+          "sets": 3,
+          "reps": 8,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "hiit_high_knees",
+          "sets": 3,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 40
+        },
+        {
+          "exerciseId": "hiit_skater_jump",
+          "sets": 3,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 40
+        },
+        {
+          "exerciseId": "hiit_burpee",
+          "sets": 3,
+          "reps": 6,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "id": "tpl_hiit_low_impact",
+      "name": "HIIT de bajo impacto",
+      "modality": "hiit",
+      "routineCategory": "HIIT",
+      "difficulty": "beginner",
+      "equipment": [
+        "bodyweight",
+        "mat"
+      ],
+      "locations": [
+        "home"
+      ],
+      "estimatedMinutes": 20,
+      "description": "Intervalos sin saltos para quienes prefieren evitar el impacto. Mantén un ritmo que puedas sostener.",
+      "exercises": [
+        {
+          "exerciseId": "hiit_step_jack",
+          "sets": 3,
+          "reps": null,
+          "seconds": 30,
+          "distanceKm": null,
+          "restSeconds": 30
+        },
+        {
+          "exerciseId": "hiit_march_in_place",
+          "sets": 3,
+          "reps": null,
+          "seconds": 30,
+          "distanceKm": null,
+          "restSeconds": 30
+        },
+        {
+          "exerciseId": "hiit_skater_step",
+          "sets": 3,
+          "reps": null,
+          "seconds": 30,
+          "distanceKm": null,
+          "restSeconds": 30
+        },
+        {
+          "exerciseId": "hiit_step_back_burpee",
+          "sets": 3,
+          "reps": 6,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "hiit_side_shuffle",
+          "sets": 3,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 40
+        },
+        {
+          "exerciseId": "calisthenics_plank_tap",
+          "sets": 3,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 45
+        }
+      ]
+    },
+    {
+      "id": "tpl_yoga_beginner",
+      "name": "Yoga inicial",
+      "modality": "yoga",
+      "routineCategory": "Yoga",
+      "difficulty": "beginner",
+      "equipment": [
+        "bodyweight",
+        "mat"
+      ],
+      "locations": [
+        "home"
+      ],
+      "estimatedMinutes": 25,
+      "description": "Secuencia de posturas básicas sostenidas por tiempo, con una relajación final. Respira de forma pareja en cada una.",
+      "exercises": [
+        {
+          "exerciseId": "yoga_mountain",
+          "sets": 2,
+          "reps": null,
+          "seconds": 30,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "yoga_cat_cow",
+          "sets": 2,
+          "reps": null,
+          "seconds": 45,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "yoga_child_pose",
+          "sets": 2,
+          "reps": null,
+          "seconds": 30,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "yoga_downward_dog",
+          "sets": 2,
+          "reps": null,
+          "seconds": 30,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "yoga_cobra",
+          "sets": 2,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "yoga_warrior_two",
+          "sets": 2,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "yoga_bridge",
+          "sets": 2,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "yoga_savasana",
+          "sets": 1,
+          "reps": null,
+          "seconds": 120,
+          "distanceKm": null,
+          "restSeconds": 0
+        }
+      ]
+    },
+    {
+      "id": "tpl_daily_mobility",
+      "name": "Movilidad diaria",
+      "modality": "mobility",
+      "routineCategory": "Flexibilidad",
+      "difficulty": "beginner",
+      "equipment": [
+        "bodyweight",
+        "mat"
+      ],
+      "locations": [
+        "home"
+      ],
+      "estimatedMinutes": 15,
+      "description": "Movimientos suaves de cuello, torso, cadera y tobillos que se pueden hacer a diario. Muévete sin dolor.",
+      "exercises": [
+        {
+          "exerciseId": "mobility_neck_rotation",
+          "sets": 2,
+          "reps": null,
+          "seconds": 30,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "mobility_seated_thoracic_rotation",
+          "sets": 2,
+          "reps": null,
+          "seconds": 30,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "mobility_seated_chest_stretch",
+          "sets": 2,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "mobility_seated_hip_march",
+          "sets": 2,
+          "reps": null,
+          "seconds": 30,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "mobility_kneeling_hip_flexor_stretch",
+          "sets": 2,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 15
+        },
+        {
+          "exerciseId": "mobility_wall_calf_stretch",
+          "sets": 2,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 15
+        }
+      ]
+    },
+    {
+      "id": "tpl_cardio_machine",
+      "name": "Cardio en máquina",
+      "modality": "cardio",
+      "routineCategory": "Cardio",
+      "difficulty": "beginner",
+      "equipment": [
+        "cardio_machine"
+      ],
+      "locations": [
+        "gym"
+      ],
+      "estimatedMinutes": 40,
+      "description": "Bloques de cardio en máquinas por tiempo. Elige la intensidad que te permita seguir conversando.",
+      "exercises": [
+        {
+          "exerciseId": "cardio_stationary_bike",
+          "sets": 1,
+          "reps": null,
+          "seconds": 1200,
+          "distanceKm": null,
+          "restSeconds": 0
+        },
+        {
+          "exerciseId": "cardio_elliptical",
+          "sets": 1,
+          "reps": null,
+          "seconds": 1200,
+          "distanceKm": null,
+          "restSeconds": 0
+        },
+        {
+          "exerciseId": "cardio_rowing_machine",
+          "sets": 1,
+          "reps": null,
+          "seconds": 600,
+          "distanceKm": null,
+          "restSeconds": 0
+        },
+        {
+          "exerciseId": "cardio_stair_climber",
+          "sets": 1,
+          "reps": null,
+          "seconds": 600,
+          "distanceKm": null,
+          "restSeconds": 0
+        }
+      ]
+    },
+    {
+      "id": "tpl_cardio_outdoor",
+      "name": "Cardio al aire libre",
+      "modality": "cardio",
+      "routineCategory": "Cardio",
+      "difficulty": "beginner",
+      "equipment": [
+        "bodyweight"
+      ],
+      "locations": [
+        "outdoor"
+      ],
+      "estimatedMinutes": 45,
+      "description": "Combinación de actividades aeróbicas al aire libre. Ajusta distancia y ritmo a tu condición.",
+      "exercises": [
+        {
+          "exerciseId": "cardio_walking",
+          "sets": 1,
+          "reps": null,
+          "seconds": 1200,
+          "distanceKm": null,
+          "restSeconds": 0
+        },
+        {
+          "exerciseId": "cardio_running",
+          "sets": 1,
+          "reps": null,
+          "seconds": null,
+          "distanceKm": 2.0,
+          "restSeconds": 0
+        },
+        {
+          "exerciseId": "cardio_cycling_outdoor",
+          "sets": 1,
+          "reps": null,
+          "seconds": null,
+          "distanceKm": 5.0,
+          "restSeconds": 0
+        },
+        {
+          "exerciseId": "cardio_hiking",
+          "sets": 1,
+          "reps": null,
+          "seconds": null,
+          "distanceKm": 3.0,
+          "restSeconds": 0
+        }
+      ]
+    },
+    {
+      "id": "tpl_core",
+      "name": "Core",
+      "modality": "strength",
+      "routineCategory": "Fuerza",
+      "difficulty": "beginner",
+      "equipment": [
+        "bodyweight",
+        "mat"
+      ],
+      "locations": [
+        "home",
+        "gym"
+      ],
+      "estimatedMinutes": 20,
+      "description": "Ejercicios de abdomen y estabilidad del tronco con peso corporal. Mantén la respiración continua.",
+      "exercises": [
+        {
+          "exerciseId": "strength_plank",
+          "sets": 3,
+          "reps": null,
+          "seconds": 20,
+          "distanceKm": null,
+          "restSeconds": 45
+        },
+        {
+          "exerciseId": "strength_side_plank_knees",
+          "sets": 3,
+          "reps": null,
+          "seconds": 15,
+          "distanceKm": null,
+          "restSeconds": 45
+        },
+        {
+          "exerciseId": "strength_dead_bug",
+          "sets": 3,
+          "reps": 8,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 45
+        },
+        {
+          "exerciseId": "strength_bird_dog",
+          "sets": 3,
+          "reps": 8,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 45
+        },
+        {
+          "exerciseId": "strength_crunch",
+          "sets": 3,
+          "reps": 12,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 45
+        },
+        {
+          "exerciseId": "strength_reverse_crunch",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 45
+        }
+      ]
+    },
+    {
+      "id": "tpl_push",
+      "name": "Push (empuje)",
+      "modality": "strength",
+      "routineCategory": "Fuerza",
+      "difficulty": "intermediate",
+      "equipment": [
+        "dumbbell",
+        "bench",
+        "bodyweight",
+        "mat"
+      ],
+      "locations": [
+        "gym"
+      ],
+      "estimatedMinutes": 40,
+      "description": "Día de empuje: pecho, hombros y tríceps con mancuernas y peso corporal.",
+      "exercises": [
+        {
+          "exerciseId": "strength_dumbbell_bench_press",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_incline_dumbbell_press",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_dumbbell_shoulder_press",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_dumbbell_lateral_raise",
+          "sets": 3,
+          "reps": 12,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_dumbbell_triceps_extension",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_push_up",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "id": "tpl_pull",
+      "name": "Pull (tracción)",
+      "modality": "strength",
+      "routineCategory": "Fuerza",
+      "difficulty": "intermediate",
+      "equipment": [
+        "machine",
+        "cable",
+        "dumbbell",
+        "bench"
+      ],
+      "locations": [
+        "gym"
+      ],
+      "estimatedMinutes": 40,
+      "description": "Día de tracción: espalda y bíceps con polea, mancuernas y máquina.",
+      "exercises": [
+        {
+          "exerciseId": "strength_lat_pulldown",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_seated_cable_row",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 75
+        },
+        {
+          "exerciseId": "strength_dumbbell_row",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_incline_reverse_fly",
+          "sets": 3,
+          "reps": 12,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_dumbbell_curl",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        },
+        {
+          "exerciseId": "strength_dumbbell_hammer_curl",
+          "sets": 3,
+          "reps": 10,
+          "seconds": null,
+          "distanceKm": null,
+          "restSeconds": 60
+        }
+      ]
+    }
+  ]
+}
