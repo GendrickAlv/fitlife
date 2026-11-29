@@ -14,6 +14,7 @@ Paquete: `fitlife`. Plataformas objetivo: Android (principal), Windows/desktop p
 - `fl_chart` — gráficos
 - `sensors_plus` — acelerómetro (contador de pasos)
 - `intl` — formato de fechas/números (locale `es`)
+- `video_player` — demostraciones de ejercicios empaquetadas en assets (Android/Web; póster como alternativa en escritorio)
 - `flutter_localizations` (sdk) — localización Material en español
 - dev: `flutter_test`, `flutter_lints`
 
@@ -28,6 +29,7 @@ lib/
     utils/validators.dart        # Validators.required/positiveNumber/numberInRange/maxLength
     utils/formatters.dart        # Fmt.date, Fmt.dateTime, Fmt.shortDay, Fmt.kg, Fmt.ml, Fmt.liters
     constants.dart               # categorías, tipos, metas por defecto
+    training_facets.dart         # vocabulario de la biblioteca (modalidades, músculos, equipo...)
   data/
     database/app_database.dart   # AppDatabase singleton (sqflite), schema v1, onCreate, seed opcional
     models/                      # routine.dart, activity.dart, weight_entry.dart, water_entry.dart,
@@ -38,6 +40,7 @@ lib/
     shell/home_shell.dart        # NavigationBar con 5 destinos + IndexedStack
     dashboard/                   # Inicio
     routines/                    # lista, detalle, formulario
+      library/                   # Explorar, biblioteca, ficha, demostración y plantillas
     history/                     # historial de actividades + formulario actividad
     weight/                      # seguimiento de peso
     hydration/                   # hidratación
@@ -47,6 +50,8 @@ lib/
     settings/                    # perfil y ajustes
   widgets/                       # widgets compartidos
 test/
+assets/exercises/                # catálogo, plantillas, manifiesto, vídeos y pósteres (solo lectura)
+media/hyperframes/               # autoría de las demostraciones (fuera de la app)
 ```
 
 ## Modelos (todos inmutables, `final`, con `copyWith`, `toMap()`, `factory fromMap(Map<String, Object?>)`)
@@ -66,7 +71,7 @@ Fechas se guardan en SQLite como `INTEGER` (millisecondsSinceEpoch). Booleans co
 | isFavorite | bool | is_favorite INTEGER NOT NULL DEFAULT 0 |
 | createdAt | DateTime | created_at INTEGER NOT NULL |
 
-`Exercise { String name; int sets; int reps; double? weightKg; int? restSeconds }` con toJson/fromJson.
+`Exercise { String name; int sets; int reps; double? weightKg; int? restSeconds; String? catalogExerciseId; ExerciseTracking tracking; int? durationSeconds; double? distanceKm }` con toJson/fromJson. Los cuatro últimos son opcionales y compatibles con el JSON anterior ([biblioteca](TRAINING_LIBRARY.md)).
 
 ### Activity (tabla `activities`) — una sesión de entrenamiento realizada (historial)
 id, routineId (int?, FK routines ON DELETE SET NULL), title (String), category (String),
