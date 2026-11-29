@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>FitLife · revisión de poses</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; background: #fff; color: #191C1B; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; color: #626966; }
+  svg { width: var(--size, 216px); height: var(--size, 216px); border: 1px solid #DCE2DB; }
+  h2 { font-size: 16px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<p>Herramienta de revisión: muestra fotogramas fijos de cada composición para comprobar fases del movimiento antes de renderizar. Uso: <code>preview.html?ex=strength_push_up,strength_squat&amp;n=6</code>. Músculos de ejemplo vía <code>&amp;p=chest&amp;s=triceps</code>.</p>
+<div id="out"></div>
+<svg id="stage" viewBox="0 0 540 540" style="display:none"></svg>
+<script src="shared/rig.js"></script>
+<script>
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const ids = (q.get('ex') || '').split(',').filter(Boolean);
+  const n = Number(q.get('n') || 6);
+  document.body.style.setProperty('--size', (q.get('size') || 216) + 'px');
+  window.FITLIFE_MUSCLES = { primary: (q.get('p') || '').split(',').filter(Boolean), secondary: (q.get('s') || '').split(',').filter(Boolean), regions: (q.get('r') || '').split(',').filter(Boolean) };
+  const out = document.getElementById('out');
+  const stage = document.getElementById('stage');
+  for (const id of ids) {
+    await new Promise((ok, err) => { const s = document.createElement('script'); s.src = `compositions/${id}.js`; s.onload = ok; s.onerror = err; document.body.appendChild(s); });
+    const ex = window.FITLIFE_EXERCISE;
+    const row = document.createElement('div');
+    row.innerHTML = `<h2>${id} · ${ex.duration} s</h2>`;
+    const frames = document.createElement('div'); frames.className = 'row';
+    const span = ex.cycle || ex.duration;
+    for (let i = 0; i < n; i += 1) {
+      const t = (span * i) / n;
+      window.FitLifeRig.render(t);
+      const fig = document.createElement('figure');
+      fig.innerHTML = `${stage.outerHTML.replace('id="stage"', '').replace('style="display:none"', '')}<figcaption>t = ${t.toFixed(2)} s</figcaption>`;
+      frames.appendChild(fig);
+    }
+    row.appendChild(frames); out.appendChild(row);
+  }
+})();
+</script>
+</body>
+</html>

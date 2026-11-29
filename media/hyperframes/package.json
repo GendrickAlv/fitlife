@@ -1,0 +1,14 @@
+{
+  "name": "fitlife-exercise-media",
+  "private": true,
+  "description": "Autoría y renderizado de las demostraciones de ejercicios de FitLife con HyperFrames.",
+  "license": "MIT",
+  "scripts": {
+    "check": "node scripts/build.mjs --check",
+    "render": "node scripts/build.mjs --render"
+  },
+  "devDependencies": {
+    "gsap": "3.15.0",
+    "hyperframes": "0.9.107"
+  }
+}
