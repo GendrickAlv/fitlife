@@ -11,7 +11,7 @@
 
 Proyecto universitario — **Equipo 4**. Repositorio: <https://github.com/GendrickAlv/fitlife>
 
-> La aplicación funciona en **Android**, en **web (Chrome)** y en **Windows**. La interfaz está en español y soporta tema claro y oscuro (Material 3).
+> Android es la plataforma principal. El proyecto también incluye soporte para Web y Windows. La interfaz está en español y tiene tema claro y oscuro (Material 3). Consulta el [reporte de la fase 01](docs/PHASE_01_REPORT.md) para ver qué se ha verificado en cada plataforma.
 
 ## Capturas de pantalla
 
@@ -38,7 +38,7 @@ Proyecto universitario — **Equipo 4**. Repositorio: <https://github.com/Gendri
 
 | Requisito | Cómo se cumple | Archivo(s) |
 |---|---|---|
-| Flutter & Dart | App Flutter con Dart 3.14, Material 3 y análisis estático sin incidencias | `pubspec.yaml`, `lib/` |
+| Flutter & Dart | App Flutter con Dart 3.14, Material 3 y análisis estático con `flutter analyze` | `pubspec.yaml`, `lib/` |
 | Interfaz profesional | Tema Material 3 claro/oscuro con `ColorScheme.fromSeed`, estados vacíos, `ProgressRing`, tarjetas y SnackBars | `lib/core/theme/app_theme.dart`, `lib/widgets/` |
 | Navegación | `NavigationBar` con 5 pestañas (`IndexedStack`) y `Navigator.push` a pantallas secundarias | `lib/screens/shell/home_shell.dart`, `lib/screens/more/more_screen.dart` |
 | Formularios con validación | `Form` + `TextFormField` con la clase `Validators` y reglas por campo | `lib/core/utils/validators.dart`, `lib/screens/routines/form_helpers.dart`, formularios en `lib/screens/**` |
@@ -96,7 +96,7 @@ fitlife/
 │   │   ├── weight/  hydration/  challenges/  sensors/  settings/
 │   └── widgets/                  # EmptyState, StatCard, SectionHeader, ConfirmDialog,
 │                                 # ProgressRing, AppSnack
-├── test/                         # 13 archivos de prueba
+├── test/                         # Pruebas unitarias, de repositorios y de widgets
 ├── docs/                         # Documentación, manual, presentación y capturas
 ├── web/                          # index.html, sqlite3.wasm, sqflite_sw.js
 ├── android/  windows/
@@ -107,8 +107,8 @@ fitlife/
 
 ### Requisitos previos
 
-1. Instalar el SDK de Flutter siguiendo la [guía oficial](https://docs.flutter.dev/get-started/install) (Dart 3.14 o superior).
-2. Comprobar el entorno con `flutter doctor`.
+1. Instalar Flutter con Dart `^3.14.0` siguiendo la [guía oficial](https://docs.flutter.dev/get-started/install). La fase 01 usa Flutter 3.50.1 con Dart 3.14.0.
+2. Comprobar el entorno con `flutter doctor -v`. Para Android, configurar el SDK y tener un emulador o un dispositivo con depuración USB.
 3. Clonar el repositorio e instalar dependencias:
 
 ```bash
@@ -119,11 +119,15 @@ flutter pub get
 
 ### Android
 
-Con un dispositivo físico (depuración USB) o un emulador:
+Con un dispositivo físico con depuración USB o con un emulador iniciado, identifica el dispositivo con `flutter devices` y sustituye `ID_ANDROID` por el identificador que muestra Flutter.
 
 ```bash
-flutter run
+flutter devices
+flutter run -d ID_ANDROID
+flutter build apk --debug
 ```
+
+En PowerShell, si `flutter pub get` falla al crear los enlaces de plugins de Windows y solo vas a trabajar en Android o Web, ejecuta `$env:FLUTTER_WINDOWS = 'false'` en esa terminal y vuelve a ejecutar el comando. La variable se aplica a esa sesión. Para compilar Windows, usa los requisitos de la sección correspondiente.
 
 ### Web (Chrome)
 
@@ -144,12 +148,13 @@ Requiere Visual Studio con la carga de trabajo **"Desarrollo para el escritorio 
 ### Pruebas y análisis
 
 ```bash
-flutter test      # 54 casos de prueba en 13 archivos
-flutter analyze   # sin incidencias
+flutter test
+flutter analyze
 ```
 
 ## Documentación
 
+- [Reporte de estabilización y verificación de la fase 01](docs/PHASE_01_REPORT.md)
 - [Documentación técnica](docs/DOCUMENTACION_TECNICA.md)
 - [Manual de usuario](docs/MANUAL_USUARIO.md)
 - [Guion de presentación y defensa](docs/PRESENTACION.md)

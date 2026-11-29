@@ -109,7 +109,7 @@ class _WaterFormSheetState extends State<WaterFormSheet> {
     final provider = context.read<HydrationProvider>();
     final entry = WaterEntry(
       id: widget.entry?.id,
-      amountMl: Validators.parseNumber(_amount.text)!.round(),
+      amountMl: Validators.parseNumber(_amount.text)!.toInt(),
       date: _date,
     );
     if (_isEditing) {
@@ -158,7 +158,7 @@ class _WaterFormSheetState extends State<WaterFormSheet> {
                 suffixText: 'ml',
                 prefixIcon: Icon(Icons.water_drop_outlined),
               ),
-              validator: Validators.numberInRange(50, 5000),
+              validator: Validators.intInRange(50, 5000),
             ),
             const SizedBox(height: 16),
             Row(

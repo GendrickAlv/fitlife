@@ -2,10 +2,11 @@
 class Validators {
   const Validators._();
 
-  /// Convierte texto con coma o punto decimal en número; null si no es válido.
+  /// Convierte texto con coma o punto decimal en un número finito.
   static double? parseNumber(String? value) {
     if (value == null) return null;
-    return double.tryParse(value.trim().replaceAll(',', '.'));
+    final number = double.tryParse(value.trim().replaceAll(',', '.'));
+    return number != null && number.isFinite ? number : null;
   }
 
   /// Campo obligatorio.
@@ -24,13 +25,27 @@ class Validators {
   }
 
   /// Número dentro de [min]..[max] (ambos incluidos).
-  static FormFieldValidatorString numberInRange(double min, double max) {
+  static FormFieldValidatorString numberInRange(double min, double max) =>
+      _numberInRange(min, max);
+
+  /// Entero dentro de [min]..[max] (ambos incluidos).
+  static FormFieldValidatorString intInRange(int min, int max) =>
+      _numberInRange(min.toDouble(), max.toDouble(), whole: true);
+
+  static FormFieldValidatorString _numberInRange(
+    double min,
+    double max, {
+    bool whole = false,
+  }) {
     return (value) {
       if (value == null || value.trim().isEmpty) return 'Introduce un número';
       final n = parseNumber(value);
       if (n == null) return 'Número no válido';
       if (n < min || n > max) {
         return 'Debe estar entre ${_fmt(min)} y ${_fmt(max)}';
+      }
+      if (whole && n != n.truncateToDouble()) {
+        return 'Debe ser un número entero';
       }
       return null;
     };

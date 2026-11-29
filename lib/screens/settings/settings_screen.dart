@@ -66,18 +66,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return (first + second).toUpperCase();
   }
 
-  /// Validador de entero dentro de [min]..[max].
-  static String? Function(String?) _intInRange(int min, int max) {
-    final base = Validators.numberInRange(min.toDouble(), max.toDouble());
-    return (v) {
-      final err = base(v);
-      if (err != null) return err;
-      final n = Validators.parseNumber(v)!;
-      if (n != n.roundToDouble()) return 'Introduce un número entero';
-      return null;
-    };
-  }
-
   String? _validateGoalWeight(String? v) {
     if (v == null || v.trim().isEmpty) return null;
     return Validators.numberInRange(20, 400)(v);
@@ -97,9 +85,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       heightCm: Validators.parseNumber(_height.text)!,
       goalWeightKg: goalText.isEmpty ? null : Validators.parseNumber(goalText),
       clearGoalWeight: goalText.isEmpty,
-      dailyWaterGoalMl: int.parse(_water.text.trim()),
-      dailyStepGoal: int.parse(_steps.text.trim()),
-      weeklyWorkoutGoal: int.parse(_workouts.text.trim()),
+      dailyWaterGoalMl: Validators.parseNumber(_water.text)!.toInt(),
+      dailyStepGoal: Validators.parseNumber(_steps.text)!.toInt(),
+      weeklyWorkoutGoal: Validators.parseNumber(_workouts.text)!.toInt(),
     );
     await provider.update(updated);
     if (!mounted) return;
@@ -182,7 +170,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               label: 'Meta diaria de agua',
               suffix: 'ml',
               icon: Icons.water_drop_outlined,
-              validator: _intInRange(500, 6000),
+              validator: Validators.intInRange(500, 6000),
             ),
             const SizedBox(height: 12),
             _NumberField(
@@ -191,7 +179,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               label: 'Meta diaria de pasos',
               suffix: 'pasos',
               icon: Icons.directions_walk,
-              validator: _intInRange(1000, 50000),
+              validator: Validators.intInRange(1000, 50000),
             ),
             const SizedBox(height: 12),
             _NumberField(
@@ -200,7 +188,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               label: 'Meta semanal de entrenamientos',
               suffix: 'sesiones',
               icon: Icons.fitness_center,
-              validator: _intInRange(1, 14),
+              validator: Validators.intInRange(1, 14),
               action: TextInputAction.done,
             ),
             const SizedBox(height: 16),

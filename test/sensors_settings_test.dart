@@ -172,9 +172,9 @@ void main() {
 
     await tester.enterText(find.byKey(const ValueKey('name_field')), 'Ana Gil');
     await tester.enterText(find.byKey(const ValueKey('height_field')), '165');
-    await tester.enterText(find.byKey(const ValueKey('water_field')), '2000');
-    await tester.enterText(find.byKey(const ValueKey('steps_field')), '9000');
-    await tester.enterText(find.byKey(const ValueKey('workouts_field')), '3');
+    await tester.enterText(find.byKey(const ValueKey('water_field')), '2000,0');
+    await tester.enterText(find.byKey(const ValueKey('steps_field')), '9000.0');
+    await tester.enterText(find.byKey(const ValueKey('workouts_field')), '3,0');
     await tester.enterText(find.byKey(const ValueKey('goal_weight_field')), '');
     expect(find.text('AG'), findsOneWidget);
     await tester.tap(find.text('Guardar'));
@@ -184,7 +184,10 @@ void main() {
     );
     await tester.pump();
     expect(profile.profile.name, 'Ana Gil');
+    expect(tester.takeException(), isNull);
+    expect(profile.profile.dailyWaterGoalMl, 2000);
     expect(profile.profile.dailyStepGoal, 9000);
+    expect(profile.profile.weeklyWorkoutGoal, 3);
     expect(profile.profile.goalWeightKg, isNull);
     expect(find.text('Perfil guardado'), findsOneWidget);
 

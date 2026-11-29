@@ -36,6 +36,32 @@ void main() {
       expect(Validators.required('  '), isNotNull);
       expect(Validators.required('a'), isNull);
     });
+    test(
+      'parseNumber y los validadores rechazan texto y valores no finitos',
+      () {
+        final range = Validators.numberInRange(0, 5000);
+        for (final input in [
+          null,
+          '',
+          '  ',
+          'abc',
+          'NaN',
+          'Infinity',
+          '-Infinity',
+          '1e999',
+        ]) {
+          expect(Validators.parseNumber(input), isNull, reason: '$input');
+          expect(Validators.positiveNumber(input), isNotNull, reason: '$input');
+          expect(range(input), isNotNull, reason: '$input');
+        }
+      },
+    );
+
+    test('parseNumber conserva coma, punto y espacios exteriores', () {
+      expect(Validators.parseNumber(' 72,5 '), 72.5);
+      expect(Validators.parseNumber(' 72.5 '), 72.5);
+    });
+
     test('positiveNumber acepta coma y punto', () {
       expect(Validators.positiveNumber('72,5'), isNull);
       expect(Validators.positiveNumber('72.5'), isNull);
@@ -46,11 +72,23 @@ void main() {
     });
     test('numberInRange', () {
       final v = Validators.numberInRange(20, 300);
+      expect(v('20'), isNull);
+      expect(v('300'), isNull);
       expect(v('70,5'), isNull);
       expect(v('10'), isNotNull);
       expect(v('301'), isNotNull);
       expect(v('x'), isNotNull);
     });
+    test('intInRange admite enteros dentro del rango y rechaza fracciones', () {
+      final amount = Validators.intInRange(50, 5000);
+      for (final input in ['50', '5000', '250', ' 250,0 ', '250.0']) {
+        expect(amount(input), isNull, reason: input);
+      }
+      for (final input in [null, '', 'NaN', '49', '5001', '250,5', '250.5']) {
+        expect(amount(input), isNotNull, reason: '$input');
+      }
+    });
+
     test('maxLength', () {
       expect(Validators.maxLength(3)('abcd'), isNotNull);
       expect(Validators.maxLength(3)('abc'), isNull);

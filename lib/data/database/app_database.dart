@@ -36,14 +36,29 @@ class AppDatabase {
   Future<Database> get database {
     final existing = _db;
     if (existing != null) return Future.value(existing);
-    return _opening ??= _open().then((db) => _db = db);
+    return _opening ??= _openAndCache();
   }
 
-  /// Cierra la base de datos.
+  Future<Database> _openAndCache() async {
+    try {
+      return _db = await _open();
+    } finally {
+      _opening = null;
+    }
+  }
+
+  /// Cierra la base de datos si está abierta o se está abriendo.
   Future<void> close() async {
+    final opening = _opening;
+    if (opening != null) {
+      try {
+        await opening;
+      } catch (_) {
+        // Una apertura fallida no deja una conexión para cerrar.
+      }
+    }
     final db = _db;
     _db = null;
-    _opening = null;
     await db?.close();
   }
 

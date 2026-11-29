@@ -7,16 +7,8 @@ class FormRules {
   const FormRules._();
 
   /// Entero obligatorio entre [min] y [max].
-  static FormFieldValidator<String> intInRange(int min, int max) {
-    final range = Validators.numberInRange(min.toDouble(), max.toDouble());
-    return (value) {
-      final base = range(value);
-      if (base != null) return base;
-      final n = Validators.parseNumber(value)!;
-      if (n != n.roundToDouble()) return 'Debe ser un número entero';
-      return null;
-    };
-  }
+  static FormFieldValidator<String> intInRange(int min, int max) =>
+      Validators.intInRange(min, max);
 
   /// Número opcional (vacío válido) entre [min] y [max].
   static FormFieldValidator<String> optionalInRange(double min, double max) {

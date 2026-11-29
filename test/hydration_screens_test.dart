@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fitlife/data/database/app_database.dart';
 import 'package:fitlife/data/models/water_entry.dart';
 import 'package:fitlife/data/repositories/profile_repository.dart';
@@ -65,6 +67,64 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pump();
     expect(find.text('Debe estar entre 50 y 5000'), findsOneWidget);
+  });
+
+  testWidgets('el formulario rechaza fracciones y guarda 250,0 como 250 ml', (
+    tester,
+  ) async {
+    final repository = WaterRepository(db);
+    await tester.runAsync(() => db.database);
+    addTearDown(db.close);
+    await tester.pumpWidget(
+      _wrap(
+        water,
+        profile,
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => WaterFormSheet.show(context),
+              child: const Text('Abrir formulario'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir formulario'));
+    await tester.pumpAndSettle();
+
+    final amount = find.byKey(const Key('amountField'));
+    final save = find.text('Guardar');
+    await tester.enterText(amount, '250,5');
+    await tester.tap(save);
+    await tester.pump();
+    expect(find.text('Debe ser un número entero'), findsOneWidget);
+    expect(await tester.runAsync(repository.getAll), isEmpty);
+
+    await tester.enterText(amount, '250,0');
+    await tester.pump();
+    expect(find.text('Debe ser un número entero'), findsNothing);
+    final onSave = tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Guardar'))
+        .onPressed!;
+    await tester.runAsync(() async {
+      final saved = Completer<void>();
+      void onChanged() {
+        if (!saved.isCompleted) saved.complete();
+      }
+
+      water.addListener(onChanged);
+      try {
+        onSave();
+        onSave();
+        await saved.future.timeout(const Duration(seconds: 10));
+        expect(water.error, isNull);
+        expect((await repository.getAll()).single.amountMl, 250);
+      } finally {
+        water.removeListener(onChanged);
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(amount, findsNothing);
   });
 
   testWidgets('HydrationScreen muestra el progreso y los registros de hoy', (

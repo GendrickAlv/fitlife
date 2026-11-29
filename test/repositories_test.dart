@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fitlife/core/constants.dart';
 import 'package:fitlife/data/database/app_database.dart';
 import 'package:fitlife/data/models/activity.dart';
@@ -13,6 +15,7 @@ import 'package:fitlife/data/repositories/step_repository.dart';
 import 'package:fitlife/data/repositories/water_repository.dart';
 import 'package:fitlife/data/repositories/weight_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Routine _routine(String name) => Routine(
@@ -34,6 +37,44 @@ void main() {
     await db.database;
   });
   tearDown(() => db.close());
+
+  test(
+    'SQLite comparte la apertura y permite reintentar tras un error',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'fitlife_db_test_',
+      );
+      final blocked = await File(p.join(directory.path, 'blocked')).create();
+      final databasePath = p.join(directory.path, 'fitlife.db');
+      final previousFactory = databaseFactoryOrNull;
+      final factory = createDatabaseFactoryFfi();
+      final appDatabase = AppDatabase.instance;
+      databaseFactory = factory;
+      addTearDown(() async {
+        try {
+          await appDatabase.close();
+        } finally {
+          databaseFactory = previousFactory;
+          if (await File(databasePath).exists()) {
+            await factory.deleteDatabase(databasePath);
+          }
+          await blocked.delete();
+          await directory.delete();
+        }
+      });
+
+      await factory.setDatabasesPath(blocked.path);
+      final failed = appDatabase.database;
+      expect(appDatabase.database, same(failed));
+      await expectLater(failed, throwsException);
+
+      await factory.setDatabasesPath(directory.path);
+      final recovered = appDatabase.database;
+      expect(appDatabase.database, same(recovered));
+      await recovered;
+      expect(await RoutineRepository(appDatabase).getAll(), hasLength(4));
+    },
+  );
 
   test('seed crea rutinas de ejemplo', () async {
     final seeded = AppDatabase.forTesting(seed: true);
