@@ -29,7 +29,14 @@ enum _DemoState { poster, loading, ready, unavailable }
 class _ExerciseDemoState extends State<ExerciseDemo>
     with WidgetsBindingObserver {
   VideoPlayerController? _controller;
+  Timer? _loadTimeout;
   _DemoState _state = _DemoState.poster;
+  bool _foreground = true;
+  bool _visibleRoute = true;
+  bool _playWhenReady = false;
+  bool _playing = false;
+
+  bool get _canPlay => _foreground && _visibleRoute;
 
   ExerciseMedia? get _media => widget.exercise.media;
 
@@ -43,71 +50,133 @@ class _ExerciseDemoState extends State<ExerciseDemo>
   @override
   void initState() {
     super.initState();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Otra ruta encima (p. ej. el formulario): pausar.
-    if (!(ModalRoute.isCurrentOf(context) ?? true)) _pause();
+    _visibleRoute = ModalRoute.isCurrentOf(context) ?? true;
+    if (!_visibleRoute) _pause();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _pause();
+    _foreground = state == AppLifecycleState.resumed;
+    if (!_foreground) _pause();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _controller?.dispose();
+    final controller = _controller;
+    _controller = null;
+    if (controller != null) _release(controller);
     super.dispose();
   }
 
   void _pause() {
-    final c = _controller;
-    if (c != null && c.value.isPlaying) {
-      c.pause();
-      if (mounted) setState(() {});
+    _playWhenReady = false;
+    final controller = _controller;
+    if (controller != null && controller.value.isPlaying) {
+      unawaited(_setPlayback(controller, play: false));
+    }
+  }
+
+  void _release(VideoPlayerController controller) {
+    _cancelLoadTimeout();
+    controller.removeListener(_onVideoChanged);
+    unawaited(controller.dispose().catchError((Object _) {}));
+  }
+
+  void _cancelLoadTimeout() {
+    _loadTimeout?.cancel();
+    _loadTimeout = null;
+  }
+
+  void _showFallback(VideoPlayerController controller) {
+    if (!mounted || _controller != controller) return;
+    setState(() {
+      _controller = null;
+      _playWhenReady = false;
+      _playing = false;
+      _state = _DemoState.unavailable;
+    });
+    _release(controller);
+  }
+
+  void _onVideoChanged() {
+    final controller = _controller;
+    if (controller == null) return;
+    final value = controller.value;
+    if (value.hasError) {
+      _showFallback(controller);
+      return;
+    }
+    if (value.isPlaying && !_canPlay) {
+      _pause();
+      return;
+    }
+    if (_playing != value.isPlaying) {
+      setState(() => _playing = value.isPlaying);
+    }
+  }
+
+  Future<void> _setPlayback(
+    VideoPlayerController controller, {
+    required bool play,
+  }) async {
+    try {
+      if (play) {
+        await controller.play();
+      } else {
+        await controller.pause();
+      }
+    } catch (_) {
+      _showFallback(controller);
     }
   }
 
   Future<void> _toggle() async {
     final media = _media;
-    if (media == null) return;
+    if (media == null || !_canPlay) return;
     final existing = _controller;
     if (existing != null) {
-      existing.value.isPlaying ? await existing.pause() : await existing.play();
-      if (mounted) setState(() {});
+      await _setPlayback(existing, play: !existing.value.isPlaying);
       return;
     }
     if (!_platformSupportsVideo) {
       setState(() => _state = _DemoState.unavailable);
       return;
     }
-    setState(() => _state = _DemoState.loading);
+
     final controller = VideoPlayerController.asset(
       media.video,
       videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
     );
+    _controller = controller;
+    _playWhenReady = true;
+    controller.addListener(_onVideoChanged);
+    setState(() => _state = _DemoState.loading);
     try {
-      // Si el reproductor nativo no responde, no dejar la carga colgada.
-      await controller.initialize().timeout(const Duration(seconds: 8));
       await controller.setVolume(0);
       await controller.setLooping(true);
-      if (!mounted) {
-        await controller.dispose();
-        return;
-      }
-      _controller = controller;
-      await controller.play();
-      if (mounted) setState(() => _state = _DemoState.ready);
+      if (!mounted || _controller != controller) return;
+      _loadTimeout = Timer(
+        const Duration(seconds: 8),
+        () => _showFallback(controller),
+      );
+      await controller.initialize();
+      if (!mounted || _controller != controller) return;
+      _cancelLoadTimeout();
+      final shouldPlay = _playWhenReady && _canPlay;
+      _playWhenReady = false;
+      setState(() => _state = _DemoState.ready);
+      if (shouldPlay) await _setPlayback(controller, play: true);
     } catch (_) {
-      if (mounted) setState(() => _state = _DemoState.unavailable);
-      // Liberar sin esperar: un reproductor que no respondió tampoco
-      // garantiza responder al cierre.
-      unawaited(controller.dispose().catchError((Object _) {}));
+      _showFallback(controller);
     }
   }
 
@@ -125,9 +194,10 @@ class _ExerciseDemoState extends State<ExerciseDemo>
       );
     }
     final controller = _controller;
-    final playing = controller?.value.isPlaying ?? false;
     final showVideo = _state == _DemoState.ready && controller != null;
-    final label = playing ? 'Pausar demostración' : 'Reproducir demostración';
+    final canToggle =
+        _state != _DemoState.loading && _state != _DemoState.unavailable;
+    final label = _playing ? 'Pausar demostración' : 'Reproducir demostración';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -157,15 +227,13 @@ class _ExerciseDemoState extends State<ExerciseDemo>
                   child: Semantics(
                     button: true,
                     label: label,
+                    enabled: canToggle,
+                    onTap: canToggle ? _toggle : null,
                     excludeSemantics: true,
                     child: FilledButton.icon(
-                      onPressed:
-                          _state == _DemoState.loading ||
-                              _state == _DemoState.unavailable
-                          ? null
-                          : _toggle,
-                      icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-                      label: Text(playing ? 'Pausar' : 'Reproducir'),
+                      onPressed: canToggle ? _toggle : null,
+                      icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                      label: Text(_playing ? 'Pausar' : 'Reproducir'),
                     ),
                   ),
                 ),
