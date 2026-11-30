@@ -1,0 +1,60 @@
+name: FitLife Quality
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Analyze & Test (Flutter 3.50.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: 'stable'
+          cache: true
+
+      - name: Ensure SQLite3 runtime for sqflite_common_ffi
+        run: |
+          if ! ldconfig -p | grep -q libsqlite3.so; then
+            sudo apt-get update
+            sudo apt-get install -y libsqlite3-dev
+          fi
+
+      - name: Install dependencies (enforce lockfile)
+        run: flutter pub get --enforce-lockfile
+
+      - name: Check Dart formatting on changed files
+        if: github.event_name == 'pull_request'
+        run: |
+          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          CHANGED=$(git diff --name-only --diff-filter=ACMRTUXB "$BASE_SHA"...HEAD -- '*.dart')
+          if [ -n "$CHANGED" ]; then
+            echo "$CHANGED" | xargs dart format --output=none --set-exit-if-changed
+          else
+            echo "No Dart files changed."
+          fi
+
+      - name: Run static analysis
+        run: flutter analyze --no-pub
+
+      - name: Run test suite
+        run: flutter test --no-pub --reporter expanded
