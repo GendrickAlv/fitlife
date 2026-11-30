@@ -34,6 +34,10 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'support/failing_preferences.dart';
+
+const _snapshotKey = 'flutter.e04_onboarding_snapshot';
+
 void main() {
   setUpAll(() async {
     sqfliteFfiInit();
@@ -83,8 +87,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeShell), findsOneWidget);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('e03_onboarding_status'), 'skipped');
+    final reopened = OnboardingService();
+    await reopened.load();
+    expect(reopened.status, OnboardingStatus.skipped);
   });
 
   testWidgets(
@@ -161,11 +166,11 @@ void main() {
       expect(find.byType(HomeShell), findsOneWidget);
       expect(find.textContaining('Lucía'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('e03_onboarding_status'), 'completed');
-      expect(
-        prefs.getString('e03_silhouette_style'),
-        SilhouetteStyle.feminine.name,
-      );
+      final reopened = OnboardingService();
+      await reopened.load();
+      expect(reopened.status, OnboardingStatus.completed);
+      expect(reopened.silhouetteStyle, SilhouetteStyle.feminine);
+      expect(reopened.focusGoals, {OnboardingGoal.strength});
       expect(prefs.getString('profile_theme_mode'), 'dark');
     },
   );
@@ -376,35 +381,180 @@ void main() {
       expect(find.byType(HomeShell), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('e03_onboarding_status'), isNull);
+      expect(prefs.getString('e04_onboarding_snapshot'), isNull);
     },
   );
 
-  test('OnboardingService detecta fallo parcial o retorno false y permite reintentar', () async {
-    final store = _FakeOnboardingStore()..failKeys.add('e03_onboarding_status');
-    final service = OnboardingService(store: store);
+  test(
+    'un inicio confirmado prevalece sobre las claves nuevas del perfil',
+    () async {
+      final store = FailingPreferences.install({});
+      addTearDown(store.restore);
+      final service = OnboardingService();
+      await service.load(recordsLoaded: true);
+      expect(await service.begin(), isTrue);
+      await const ProfileRepository().save(
+        (await const ProfileRepository().load()).copyWith(name: 'Prueba'),
+      );
+      store.rejectedKeys.add(_snapshotKey);
+      expect(
+        await service.complete(
+          silhouetteStyle: SilhouetteStyle.masculine,
+          focusGoals: {OnboardingGoal.strength},
+        ),
+        isFalse,
+      );
 
-    await service.load(recordsLoaded: true);
-    expect(service.shouldShowOnboarding, isTrue);
+      final reopened = OnboardingService();
+      await reopened.load();
+      expect(reopened.shouldShowOnboarding, isTrue);
+      expect(reopened.silhouetteStyle, SilhouetteStyle.neutral);
+      expect(reopened.focusGoals, isEmpty);
+      expect((await const ProfileRepository().load()).name, 'Prueba');
 
-    final firstAttempt = await service.complete(
-      silhouetteStyle: SilhouetteStyle.masculine,
-      focusGoals: {OnboardingGoal.strength},
+      store.rejectedKeys.clear();
+      expect(
+        await reopened.complete(
+          silhouetteStyle: SilhouetteStyle.masculine,
+          focusGoals: {OnboardingGoal.strength},
+        ),
+        isTrue,
+      );
+      await service.load();
+      expect(service.status, OnboardingStatus.completed);
+      expect(service.silhouetteStyle, SilhouetteStyle.masculine);
+      expect(service.focusGoals, {OnboardingGoal.strength});
+    },
+  );
+
+  testWidgets(
+    'Recargar vuelve a intentar persistir el marcador de usuario previo',
+    (tester) async {
+      final store = FailingPreferences.install({'profile_name': 'Prueba'})
+        ..rejectedKeys.add(_snapshotKey);
+      addTearDown(store.restore);
+      final db = AppDatabase.forTesting();
+      addTearDown(db.close);
+      await pumpApp(tester, db);
+      expect(find.byType(LoadNotice), findsOneWidget);
+      final service = tester
+          .element(find.byType(OnboardingGate))
+          .read<OnboardingService>();
+
+      Future<void> retryAndWait() async {
+        await tester.runAsync(() async {
+          final finished = Completer<void>();
+          var started = false;
+          void onChange() {
+            if (service.isLoading) {
+              started = true;
+            } else if (started && !finished.isCompleted) {
+              finished.complete();
+            }
+          }
+
+          service.addListener(onChange);
+          try {
+            await tester.tap(find.text('Recargar'));
+            await finished.future.timeout(const Duration(seconds: 5));
+          } finally {
+            service.removeListener(onChange);
+          }
+        });
+        await tester.pumpAndSettle();
+      }
+
+      await retryAndWait();
+      expect(find.byType(LoadNotice), findsOneWidget);
+      expect(find.byType(HomeShell), findsNothing);
+      expect((await store.getAll())[_snapshotKey], isNull);
+
+      store.rejectedKeys.clear();
+      await retryAndWait();
+      expect(find.byType(HomeShell), findsOneWidget);
+      expect((await store.getAll())[_snapshotKey], isNotNull);
+    },
+  );
+
+  test(
+    'la cola espera una escritura fallida antes de aplicar la siguiente',
+    () async {
+      final store = FailingPreferences.install({});
+      addTearDown(store.restore);
+      final service = OnboardingService();
+      await service.load(recordsLoaded: true);
+      final delay = Completer<void>();
+      store.delayNextWrite = delay.future;
+      final first = service.complete(
+        silhouetteStyle: SilhouetteStyle.masculine,
+        focusGoals: {OnboardingGoal.strength},
+      );
+      final second = service.setSilhouetteStyle(SilhouetteStyle.feminine);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.writes, 1);
+      delay.completeError(StateError('fallo de escritura simulado'));
+      expect(await first, isFalse);
+      expect(await second, isTrue);
+
+      final reopened = OnboardingService();
+      await reopened.load();
+      expect(reopened.status, OnboardingStatus.pending);
+      expect(reopened.silhouetteStyle, SilhouetteStyle.feminine);
+      expect(reopened.focusGoals, isEmpty);
+    },
+  );
+
+  for (final status in [
+    OnboardingStatus.completed,
+    OnboardingStatus.skipped,
+    OnboardingStatus.legacy,
+  ]) {
+    test(
+      'conserva el estado E03 ${status.name} y recupera una edición rechazada',
+      () async {
+        final store = FailingPreferences.install({
+          'e03_onboarding_version': 1,
+          'e03_onboarding_status': status.name,
+          'e03_silhouette_style': 'feminine',
+          'e03_focus_goals': ['active', 'mobility'],
+        });
+        addTearDown(store.restore);
+        final service = OnboardingService();
+        await service.load();
+        expect(service.status, status);
+        expect(service.silhouetteStyle, SilhouetteStyle.feminine);
+        expect(service.focusGoals, {
+          OnboardingGoal.active,
+          OnboardingGoal.mobility,
+        });
+        expect((await store.getAll())[_snapshotKey], isNull);
+        expect(
+          await service.setSilhouetteStyle(SilhouetteStyle.neutral),
+          isTrue,
+        );
+
+        store.rejectedKeys.add(_snapshotKey);
+        expect(
+          await service.complete(
+            silhouetteStyle: SilhouetteStyle.masculine,
+            focusGoals: {OnboardingGoal.strength},
+          ),
+          isFalse,
+        );
+        final reopened = OnboardingService();
+        await reopened.load();
+        expect(reopened.status, status);
+        expect(reopened.silhouetteStyle, SilhouetteStyle.neutral);
+        expect(reopened.focusGoals, {
+          OnboardingGoal.active,
+          OnboardingGoal.mobility,
+        });
+        final persisted = await store.getAll();
+        expect(persisted['flutter.e03_onboarding_status'], status.name);
+        expect(persisted['flutter.e03_silhouette_style'], 'feminine');
+      },
     );
-    expect(firstAttempt, isFalse);
-    expect(service.status, OnboardingStatus.pending);
-    expect(service.error, isNotNull);
-
-    // Reintento limpio tras corregir el fallo de escritura.
-    store.failKeys.clear();
-    final retryAttempt = await service.complete(
-      silhouetteStyle: SilhouetteStyle.masculine,
-      focusGoals: {OnboardingGoal.strength},
-    );
-    expect(retryAttempt, isTrue);
-    expect(service.status, OnboardingStatus.completed);
-    expect(service.silhouetteStyle, SilhouetteStyle.masculine);
-    expect(service.error, isNull);
-  });
+  }
 
   testWidgets(
     'onboarding cumple pautas de contraste, etiquetas y tacto en claro y oscuro',
@@ -436,8 +586,10 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Continuar'));
         await tester.pumpAndSettle();
+        expect(find.text('2 de 3'), findsOneWidget);
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
 
         await tester.drag(find.byType(ListView), const Offset(0, -240));
         await tester.pumpAndSettle();
@@ -471,44 +623,5 @@ class _FailingActivityRepository extends ActivityRepository {
   Future<List<Activity>> getAll() async {
     if (shouldFail) throw StateError('Error simulado de lectura');
     return super.getAll();
-  }
-}
-
-class _FakeOnboardingStore implements OnboardingStore {
-  final Map<String, Object> data = {};
-  final Set<String> failKeys = {};
-
-  @override
-  Future<bool> containsKey(String key) async => data.containsKey(key);
-
-  @override
-  Future<int?> getInt(String key) async => data[key] as int?;
-
-  @override
-  Future<String?> getString(String key) async => data[key] as String?;
-
-  @override
-  Future<List<String>?> getStringList(String key) async =>
-      data[key] as List<String>?;
-
-  @override
-  Future<bool> setInt(String key, int value) async {
-    if (failKeys.contains(key)) return false;
-    data[key] = value;
-    return true;
-  }
-
-  @override
-  Future<bool> setString(String key, String value) async {
-    if (failKeys.contains(key)) return false;
-    data[key] = value;
-    return true;
-  }
-
-  @override
-  Future<bool> setStringList(String key, List<String> value) async {
-    if (failKeys.contains(key)) return false;
-    data[key] = value;
-    return true;
   }
 }

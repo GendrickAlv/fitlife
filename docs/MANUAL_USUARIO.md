@@ -1,6 +1,6 @@
 # FitLife — Manual de usuario
 
-FitLife guarda los registros y el perfil en tu dispositivo. Al abrirla por primera vez muestra una bienvenida breve opcional en tres pasos (datos básicos opcionales, enfoque semanal, estilo de silueta y apariencia), que puedes omitir con **Configurar después** y reabrir en **Perfil y ajustes**. La barra inferior tiene **Hoy**, **Entrenar**, **Registro** y **Progreso**.
+FitLife guarda los registros y el perfil en tu dispositivo. En una instalación nueva sin datos previos muestra una bienvenida opcional en tres pasos (datos básicos, enfoque semanal, estilo de silueta y apariencia). Puedes omitirla con **Configurar después** y volver a abrirla desde **Perfil y ajustes** → **Completar perfil y bienvenida**. La barra inferior tiene **Hoy**, **Entrenar**, **Registro** y **Progreso**.
 
 ## Hoy
 
@@ -96,7 +96,7 @@ Para editar, toca el registro. Para eliminar, desliza a la izquierda o elige **E
 1. Cambia tu nombre, estatura, peso objetivo (opcional), la meta de agua, la meta de pasos y la meta semanal de entrenamientos.
 2. Elige el tema: **sistema, claro u oscuro**.
 3. Pulsa **Guardar** para confirmar los datos del perfil. La elección de tema se guarda al seleccionarla.
-4. Al final están **Sensor de pasos** y **Acerca de FitLife**.
+4. Abre **Completar perfil y bienvenida** para editar estas preferencias de forma asistida. Si hay cambios pendientes en el formulario de Ajustes, FitLife te pide confirmación antes de descartarlos. Al final también están **Sensor de pasos** y **Acerca de FitLife**.
 
 ## Consejos
 

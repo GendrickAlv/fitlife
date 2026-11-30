@@ -22,30 +22,33 @@ class OnboardingGate extends StatefulWidget {
 class _OnboardingGateState extends State<OnboardingGate> {
   bool _resolutionScheduled = false;
   bool _bypassOnError = false;
+  bool _retrying = false;
 
   Future<void> _retryLoad() async {
-    if (!mounted) return;
+    if (!mounted || _retrying) return;
     final profile = context.read<ProfileProvider>();
     final activities = context.read<ActivityProvider>();
     final water = context.read<HydrationProvider>();
     final weight = context.read<WeightProvider>();
     final onboarding = context.read<OnboardingService>();
 
-    await Future.wait([
-      if (profile.error != null) profile.load(),
-      if (activities.error != null) activities.load(),
-      if (water.error != null) water.load(),
-      if (weight.error != null) weight.load(),
-    ]);
-    if (!mounted) return;
-    await _resolveRecords();
-    if (!mounted) return;
-    if (!onboarding.initialized && onboarding.error != null) {
-      await onboarding.load(
-        hasExistingRecords: _hasRecords(activities, water, weight),
-        hasRecordErrors: _hasRecordErrors(activities, water, weight),
-        recordsLoaded: _recordsFinished(activities, water, weight),
-      );
+    setState(() => _retrying = true);
+    try {
+      await Future.wait([
+        if (profile.error != null) profile.load(),
+        if (activities.error != null) activities.load(),
+        if (water.error != null) water.load(),
+        if (weight.error != null) weight.load(),
+      ]);
+      if (mounted && !onboarding.initialized && onboarding.error != null) {
+        await onboarding.load(
+          hasExistingRecords: _hasRecords(activities, water, weight),
+          hasRecordErrors: _hasRecordErrors(activities, water, weight),
+          recordsLoaded: _recordsFinished(activities, water, weight),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _retrying = false);
     }
   }
 
@@ -138,10 +141,15 @@ class _OnboardingGateState extends State<OnboardingGate> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  LoadNotice(message: error, onRetry: _retryLoad),
+                  LoadNotice(
+                    message: error,
+                    onRetry: _retrying ? null : _retryLoad,
+                  ),
                   const SizedBox(height: 12),
                   OutlinedButton(
-                    onPressed: () => setState(() => _bypassOnError = true),
+                    onPressed: _retrying
+                        ? null
+                        : () => setState(() => _bypassOnError = true),
                     child: const Text('Continuar sin configurar'),
                   ),
                 ],

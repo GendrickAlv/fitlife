@@ -9,14 +9,13 @@
 ## 1. Configuración implementada
 
 - **Disparadores:** `pull_request` y `push` hacia `main` (sin `pull_request_target`, sin secretos y sin auto-merge ni despliegue).
-- **Permisos y concurrencia:** `permissions: contents: read`; `concurrency` agrupada por workflow y ref con `cancel-in-progress: true`; límite `timeout-minutes: 15` en `ubuntu-latest`.
+- **Permisos y concurrencia.** `permissions: contents: read` y `persist-credentials: false` en checkout. La concurrencia se agrupa por workflow y ref con `cancel-in-progress: true`. El límite es de 15 minutos en `ubuntu-latest`.
 - **SDK reproducible:** `subosito/flutter-action@v2` fijado a **Flutter `3.50.1` (`channel: stable`)** / Dart `3.14.0`, acorde al entorno local del equipo y `pubspec.yaml` (`sdk: ^3.14.0`).
 - **Pasos de calidad:**
-  1. Verificación de `libsqlite3.so` (`libsqlite3-dev` solo si falta) para compatibilidad con `sqflite_common_ffi` en Linux.
-  2. `flutter pub get --enforce-lockfile` (sin actualizar paquetes).
-  3. Verificación `dart format --output=none --set-exit-if-changed` únicamente sobre los archivos `.dart` modificados en el PR (evita bloquear por formato histórico).
-  4. `flutter analyze --no-pub`.
-  5. `flutter test --no-pub --reporter expanded`.
+  1. `flutter pub get --enforce-lockfile`. Las versiones fijadas, `sqflite_common_ffi` 2.4.7 y `sqlite3` 3.9.2, incluyen SQLite mediante hooks. El runner no necesita instalar `libsqlite3-dev`. [Documentación de sqflite_common_ffi](https://pub.dev/packages/sqflite_common_ffi/versions/2.4.7#sqlite-library)
+  2. `dart format --output=none --set-exit-if-changed` sobre los Dart vigentes que cambió el PR. Git emite rutas delimitadas por NUL. Los renombrados se tratan como altas y bajas, así se formatea el destino Dart y se omiten las rutas que dejaron de existir.
+  3. `flutter analyze --no-pub`.
+  4. `flutter test --no-pub --reporter expanded`.
 - **Compilación Android (`flutter build apk --debug --no-pub`):** Se mantiene obligatoria de forma local antes de integrar (verificada en E04) y fuera de este primer workflow mínimo para evitar consumo elevado de minutos de GitHub Actions con Gradle en cada push.
 
 ---
@@ -37,5 +36,5 @@ flutter build apk --debug --no-pub
 
 ## 3. Validación local y pendientes
 
-- **Validación local:** Estructura YAML comprobada y comandos equivalentes (`flutter analyze --no-pub`: 0 incidencias; `flutter test --no-pub`: 118/118 pruebas aprobadas) verificados sobre el árbol actual.
+- **Validación local.** El registro de E04 inicial fue de 118 pruebas y 0 incidencias de análisis. El [informe E04-R1](E04_R1_REPORT.md) recoge los resultados actualizados, incluidos el análisis del YAML y la ejecución del paso Bash con rutas y renombrados de prueba.
 - **Ejecución remota en GitHub Actions:** **Pendiente** hasta que se autorice publicar la rama `ci/fitlife-quality` y abrir/ejecutar un PR en GitHub.

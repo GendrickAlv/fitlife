@@ -40,8 +40,8 @@ Distribución sugerida: 12 diapositivas, ~12 minutos más 3 de preguntas. Cada i
 - **Gráficos** con `fl_chart`: barras, líneas y circular.
 
 ### 8. Calidad y pruebas (1:00)
-- **118 casos de prueba en 17 archivos** (verificados el 30 de noviembre de 2026, commit `5ac8f2d`): utilidades, modelos, repositorios, providers, arranque/onboarding, sincronización de Ajustes, biblioteca de ejercicios y pantallas.
-- `flutter analyze --no-pub` con 0 incidencias, `flutter_lints` y compilación Android debug (`flutter build apk --debug --no-pub`) verificada; pruebas físicas realizadas en Xiaomi Redmi Note 9 (Android 11).
+- **126 casos de prueba en 17 archivos**, verificados en Windows el 30 de noviembre de 2026 para E04-R1. Incluyen arranque, recuperación del onboarding, sincronización de Ajustes, biblioteca de ejercicios y pantallas.
+- E04-R1 pasó `flutter analyze` y generó la APK Android debug. La prueba física de E03 (`ac36496`) se realizó en un Xiaomi Redmi Note 9 con Android 11. La validación física y la ejecución remota de E04-R1 quedan pendientes. [Informe E04-R1](workstreams/E04_R1_REPORT.md)
 
 ### 9. Cumplimiento de los criterios de evaluación (1:00)
 
@@ -103,7 +103,7 @@ Se escucha el acelerómetro y se calcula la magnitud `√(x²+y²+z²)`. Un paso
 Los datos son personales y de uso individual: SQLite funciona sin conexión, no requiere cuentas ni servidor, no tiene costes y es privado. Además el proyecto exigía persistencia local con SQLite. El modelo es relacional (actividades que referencian rutinas) y se consulta por rangos de fechas. La desventaja es que no hay sincronización entre dispositivos, algo que recogemos como trabajo futuro.
 
 **¿Cómo probaron la app?**
-Con **118 casos de prueba automatizados** (`flutter test --no-pub`): pruebas unitarias de validadores, fechas y modelos; de repositorios sobre SQLite en memoria; de providers (incluido el contador de pasos con un acelerómetro simulado y un reloj inyectado); y pruebas de widgets de las pantallas, onboarding, sincronización de Ajustes, biblioteca, escalado de texto y contraste. Además usamos `flutter analyze --no-pub`, compilación APK debug y validación física en un Xiaomi Redmi Note 9 (Android 11).
+E04-R1 pasó **126 pruebas automatizadas** en Windows con `flutter test`. Cubren validadores, fechas, modelos, repositorios con SQLite en memoria, providers con sensores simulados y pantallas con escalado de texto y contraste. También pasó el análisis estático y la compilación APK debug. La validación física en el Xiaomi Redmi Note 9 con Android 11 corresponde a E03 (`ac36496`). [Informe E04-R1](workstreams/E04_R1_REPORT.md)
 
 **¿Cómo funciona en web si SQLite es nativo?**
 Con `sqflite_common_ffi_web`, que ejecuta SQLite compilado a WebAssembly (`web/sqlite3.wasm`) con un service worker (`web/sqflite_sw.js`). Una exportación condicional en `db_platform.dart` elige la fábrica correcta según la plataforma.

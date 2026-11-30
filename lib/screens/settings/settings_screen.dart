@@ -30,6 +30,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _workouts;
   AutovalidateMode _autovalidate = AutovalidateMode.disabled;
   bool _saving = false;
+  bool _openingPreferences = false;
+
+  bool get _busy => _saving || _openingPreferences;
 
   @override
   void initState() {
@@ -77,7 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_busy) return;
     if (!_formKey.currentState!.validate()) {
       setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
       return;
@@ -106,7 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _changeTheme(ThemeMode mode) async {
     final provider = context.read<ProfileProvider>();
-    if (_saving || provider.themeMode == mode) return;
+    if (_busy || provider.themeMode == mode) return;
     setState(() => _saving = true);
     await provider.update(provider.profile.copyWith(themeMode: mode));
     if (!mounted) return;
@@ -136,7 +139,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _openPreferencesFlow() async {
-    if (_saving) return;
+    if (_busy) return;
+    _openingPreferences = true;
+    try {
+      await _editPreferences();
+    } finally {
+      _openingPreferences = false;
+    }
+  }
+
+  Future<void> _editPreferences() async {
     final provider = context.read<ProfileProvider>();
     if (_hasUnsavedEdits(provider.profile)) {
       final discard = await showDialog<bool>(
@@ -162,21 +174,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _syncControllersFromProfile(provider.profile);
     }
 
-    final saved = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => const OnboardingFlow(isEditing: true),
       ),
     );
-    if (!mounted || saved != true) return;
+    if (!mounted) return;
     _syncControllersFromProfile(context.read<ProfileProvider>().profile);
-    setState(() {});
   }
 
   Future<void> _changeSilhouette(
     OnboardingService service,
     SilhouetteStyle style,
   ) async {
-    if (_saving || service.silhouetteStyle == style) return;
+    if (_busy || service.silhouetteStyle == style) return;
     setState(() => _saving = true);
     final ok = await service.setSilhouetteStyle(style);
     if (!mounted) return;

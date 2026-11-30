@@ -1,5 +1,7 @@
 # FitLife · Informe E04 — Robustez de arranque, guardado seguro y accesibilidad
 
+Este informe registra la entrega inicial `5ac8f2d`. La recuperación, las pruebas y el contrato de persistencia vigentes se detallan en el [informe E04-R1](E04_R1_REPORT.md).
+
 - **Rama:** `fix/onboarding-hardening` (creada desde `origin/main` en `fcf9c23`)
 - **Fecha:** 30 de noviembre de 2026
 
@@ -34,9 +36,9 @@
 - **Ajuste de contraste en cabecera de onboarding:** En `lib/screens/onboarding/onboarding_header.dart`, `shapeSecondary` se oscureció a `#2B6754` (claro) y `#284035` (oscuro) para reforzar el contraste del indicador textual blanco (`1 de 3`..`3 de 3`) sobre las formas geométricas del encabezado.
 - **Pares de contraste medidos sobre colores reales implementados (sRGB opacos):**
   - Texto blanco (`#FFFFFF`) sobre cabecera `#205344`: **8,82:1**; sobre `#2B6754`: **6,62:1**.
-  - Oscuro neutro `#F2F4F1` sobre fondo `#121212`: **17,01:1**; sobre superficie `#1E1E1E`: **15,02:1**.
-  - Texto secundario oscuro `#A7AFA8` sobre `#242424`: **6,88:1**.
-  - Texto sobre primario oscuro `#15241B` sobre `#8FBEA2`: **7,70:1**.
+  - Oscuro neutro `#F2F4F1` sobre fondo `#121212`: **16,94:1**. Sobre superficie `#1E1E1E`: **15,07:1**.
+  - Texto secundario oscuro `#A7AFA8` sobre `#242424`: **6,90:1**.
+  - Texto sobre primario oscuro `#15241B` sobre `#8FBEA2`: **7,73:1**.
 - **Verificación automatizada:** `onboarding cumple pautas de contraste, etiquetas y tacto en claro y oscuro` (`360 dp`, escala `130%`, claro y oscuro) y `onboarding a 320 dp, escala 200% y modo oscuro sin desbordes` en `test/onboarding_test.dart`.
 - **Observaciones en modo lectura para otros frentes (sin modificar sus archivos):**
   - **Frente B / C (`StepCounterScreen`):** `lib/screens/sensors/step_counter_screen.dart:53` usa `profile.profile.heightCm` (`170 cm` por defecto) para calcular la zancada sin distinguir si fue confirmada, y la línea `171` usa un `ExpansionTile` sin `PageStorageKey` propio (seguro mientras su `ListView` no tenga `PageStorageKey`).

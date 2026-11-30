@@ -26,7 +26,7 @@ Las capturas anteriores se conservan en su carpeta original. [Evidencia de Fase 
 ## Funcionalidades
 
 - **Hoy** muestra una semana seleccionable (`L M W J V S D`) y las cifras de hidratación, peso, pasos y entrenamiento, con silueta personalizable y accesos para registrar datos.
-- **Arranque y bienvenida local**: splash nativo con el símbolo oficial, detección no destructiva de usuarios previos y flujo opcional de 3 pasos (nombre/altura opcionales, enfoque semanal, silueta y apariencia).
+- **Arranque y bienvenida local**. Pantalla de arranque nativa en Android, detección de usuarios previos y configuración opcional de nombre, altura, enfoque semanal, silueta y apariencia. El flujo se puede abrir de nuevo desde **Perfil y ajustes**.
 - **Registro de rutinas**: crear, ver, editar y eliminar rutinas con lista de ejercicios (series, repeticiones, peso y descanso), categoría, dificultad, favoritas, búsqueda y filtros. Se incluyen 4 rutinas de ejemplo.
 - **Historial de actividades**: registrar entrenamientos (también a partir de una rutina), filtrar por periodo y categoría, editar y eliminar con *Deshacer*.
 - **Seguimiento de peso**: registros con fecha y nota, variación, IMC y gráfico de evolución.

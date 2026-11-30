@@ -424,7 +424,7 @@ La histéresis (11,5 para disparar y 10,5 para rearmar) evita contar varias vece
 
 ## 12. Pruebas
 
-Total: **118 casos de prueba** en 17 archivos (`flutter test --no-pub`, verificado el 30 de noviembre de 2026 sobre `5ac8f2d`). Las pruebas de datos usan bases en memoria con `sqflite_common_ffi`.
+E04-R1 verificó **126 casos de prueba en 17 archivos** en Windows el 30 de noviembre de 2026. Las pruebas de datos usan bases en memoria con `sqflite_common_ffi`. [Informe E04-R1](workstreams/E04_R1_REPORT.md)
 
 | Archivo | Cobertura |
 |---|---|
@@ -435,8 +435,8 @@ Total: **118 casos de prueba** en 17 archivos (`flutter test --no-pub`, verifica
 | `step_provider_test.dart` | Detección de pasos, guardado periódico y límites de sensor |
 | `widget_test.dart` | Navegación entre los cuatro destinos, rutas secundarias y escalado a 320/360/600 dp |
 | `dashboard_screen_test.dart` | Racha de días activos, saludo, calendario `L M W J V S D`, selectores a 100/130/200 %, sincronización al cambiar de día y atajo de agua |
-| `onboarding_test.dart` | Bienvenida, flujo de 3 pasos, detección de usuario previo con SQLite, fallos parciales de escritura y pautas de contraste/tacto |
-| `settings_sync_test.dart` | Sincronización de controladores entre Ajustes y configuración asistida sin sobrescrituras silenciosas |
+| `onboarding_test.dart` | Bienvenida, arranque con SQLite, recuperación de escritura, reintentos, cola, compatibilidad E03 y contraste de los tres pasos |
+| `settings_sync_test.dart` | Sincronización tras éxito o guardado parcial, lectura del perfil persistido, rechazo de almacenamiento y exclusión de escrituras de tema y perfil |
 | `routines_screens_test.dart` | Lista de rutinas de ejemplo y validación del formulario de rutina |
 | `training_library_test.dart` | Explorar, catálogo de ejercicios, filtros, fichas y selección múltiple |
 | `history_screens_test.dart` | Validación del formulario de actividad y estado vacío del historial |

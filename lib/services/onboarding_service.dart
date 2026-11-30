@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,21 +32,23 @@ enum OnboardingGoal {
 
 enum OnboardingStatus { pending, completed, skipped, legacy }
 
-/// Adaptador mínimo de persistencia clave-valor para pruebas deterministas.
+/// Acceso al almacenamiento local de E y a las claves anteriores.
 abstract class OnboardingStore {
+  Future<void> reload();
   Future<int?> getInt(String key);
   Future<String?> getString(String key);
   Future<List<String>?> getStringList(String key);
   Future<bool> containsKey(String key);
-  Future<bool> setInt(String key, int value);
   Future<bool> setString(String key, String value);
-  Future<bool> setStringList(String key, List<String> value);
 }
 
 class SharedPreferencesOnboardingStore implements OnboardingStore {
   const SharedPreferencesOnboardingStore();
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
+
+  @override
+  Future<void> reload() async => (await _prefs).reload();
 
   @override
   Future<int?> getInt(String key) async => (await _prefs).getInt(key);
@@ -61,17 +64,15 @@ class SharedPreferencesOnboardingStore implements OnboardingStore {
   Future<bool> containsKey(String key) async => (await _prefs).containsKey(key);
 
   @override
-  Future<bool> setInt(String key, int value) async =>
-      (await _prefs).setInt(key, value);
-
-  @override
   Future<bool> setString(String key, String value) async =>
       (await _prefs).setString(key, value);
-
-  @override
-  Future<bool> setStringList(String key, List<String> value) async =>
-      (await _prefs).setStringList(key, value);
 }
+
+typedef _OnboardingPreferences = ({
+  OnboardingStatus status,
+  SilhouetteStyle silhouette,
+  Set<OnboardingGoal> goals,
+});
 
 /// Persistencia local exclusiva del flujo de bienvenida y personalización.
 class OnboardingService extends ChangeNotifier {
@@ -80,6 +81,7 @@ class OnboardingService extends ChangeNotifier {
 
   static const int currentVersion = 1;
 
+  static const _kSnapshot = 'e04_onboarding_snapshot';
   static const _kVersion = 'e03_onboarding_version';
   static const _kStatus = 'e03_onboarding_status';
   static const _kSilhouette = 'e03_silhouette_style';
@@ -101,85 +103,84 @@ class OnboardingService extends ChangeNotifier {
   bool _isLoading = true;
   bool _initialized = false;
   bool _awaitingRecords = false;
+  bool _hasSnapshot = false;
   String? _error;
-  OnboardingStatus _status = OnboardingStatus.pending;
-  SilhouetteStyle _silhouetteStyle = SilhouetteStyle.neutral;
-  Set<OnboardingGoal> _focusGoals = const {};
+  _OnboardingPreferences _preferences = (
+    status: OnboardingStatus.pending,
+    silhouette: SilhouetteStyle.neutral,
+    goals: const <OnboardingGoal>{},
+  );
 
   bool get isLoading => _isLoading;
   bool get initialized => _initialized;
   bool get awaitingRecords => _awaitingRecords;
   String? get error => _error;
-  OnboardingStatus get status => _status;
+  OnboardingStatus get status => _preferences.status;
   bool get shouldShowOnboarding =>
-      _initialized && _status == OnboardingStatus.pending;
-  SilhouetteStyle get silhouetteStyle => _silhouetteStyle;
-  Set<OnboardingGoal> get focusGoals => _focusGoals;
+      _initialized && status == OnboardingStatus.pending;
+  SilhouetteStyle get silhouetteStyle => _preferences.silhouette;
+  Set<OnboardingGoal> get focusGoals => _preferences.goals;
 
   Future<T> _serialized<T>(Future<T> Function() action) {
-    final completer = Completer<T>();
+    final result = Completer<T>();
     _queue = _queue.then((_) async {
       try {
-        completer.complete(await action());
-      } catch (e, s) {
-        completer.completeError(e, s);
+        result.complete(await action());
+      } catch (error, stack) {
+        result.completeError(error, stack);
       }
     });
-    return completer.future;
+    return result.future;
   }
 
-  /// Carga el estado inicial sin asumir primera instalación ante carga o error.
+  /// Carga el estado inicial desde el almacenamiento de la plataforma.
   Future<void> load({
     bool hasExistingRecords = false,
     bool hasRecordErrors = false,
     bool recordsLoaded = false,
   }) => _serialized(() async {
     _isLoading = true;
+    _initialized = false;
+    _awaitingRecords = false;
     _error = null;
     notifyListeners();
     try {
-      final savedVersion = await _store.getInt(_kVersion);
-      final rawStatus = await _store.getString(_kStatus);
-      _silhouetteStyle = SilhouetteStyle.fromStorage(
-        await _store.getString(_kSilhouette),
-      );
-      final rawGoals = await _store.getStringList(_kGoals) ?? const [];
-      _focusGoals = Set.unmodifiable({
-        for (final g in rawGoals)
-          ...OnboardingGoal.values.where((v) => v.name == g),
-      });
-
-      if (savedVersion != null && rawStatus != null) {
-        final parsed = OnboardingStatus.values
-            .where((s) => s.name == rawStatus)
-            .firstOrNull;
-        if (parsed != null && parsed != OnboardingStatus.pending) {
-          _status = parsed;
-          _awaitingRecords = false;
-          _initialized = true;
-        } else {
-          await _resolveWithoutMarker(
-            hasExistingRecords: hasExistingRecords,
-            hasRecordErrors: hasRecordErrors,
-            recordsLoaded: recordsLoaded,
-          );
-        }
-      } else {
-        await _resolveWithoutMarker(
-          hasExistingRecords: hasExistingRecords,
-          hasRecordErrors: hasRecordErrors,
-          recordsLoaded: recordsLoaded,
-        );
+      await _store.reload();
+      final snapshot = await _store.getString(_kSnapshot);
+      _hasSnapshot = snapshot != null;
+      if (snapshot != null) {
+        _preferences = _decodeSnapshot(snapshot);
+        _initialized = true;
+        return;
       }
-    } catch (e) {
-      _awaitingRecords = false;
-      _error = 'No se pudo comprobar el estado inicial: $e';
+
+      _preferences = await _readE03();
+      if (status != OnboardingStatus.pending) {
+        _initialized = true;
+        return;
+      }
+
+      var hasLegacyProfile = false;
+      for (final key in _legacyProfileKeys) {
+        if (await _store.containsKey(key)) {
+          hasLegacyProfile = true;
+          break;
+        }
+      }
+      await _resolveUnmarked(
+        hasExistingRecords: hasLegacyProfile || hasExistingRecords,
+        hasRecordErrors: hasRecordErrors,
+        recordsLoaded: recordsLoaded,
+      );
+    } catch (_) {
+      _error = 'No se pudo comprobar el estado inicial.';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-    _isLoading = false;
-    notifyListeners();
   });
 
-  /// Resuelve el estado pendiente una vez terminan las consultas de SQLite.
+  /// Resuelve el arranque en cuanto hay evidencia suficiente en SQLite.
   Future<void> resolveRecords({
     required bool hasExistingRecords,
     required bool hasRecordErrors,
@@ -188,160 +189,172 @@ class OnboardingService extends ChangeNotifier {
     if (!_awaitingRecords) return;
     if (hasExistingRecords) {
       _awaitingRecords = false;
-      _status = OnboardingStatus.legacy;
+      _preferences = _legacyPreferences;
       _initialized = true;
-      notifyListeners();
       unawaited(
         _serialized(() async {
           try {
-            await _persistStatus(OnboardingStatus.legacy);
+            await _persist(_preferences);
           } catch (_) {
-            // La presencia de registros reales ya confirma usuario previo.
+            // Los registros confirmados permiten entrar aunque falle el marcador.
           }
         }),
       );
-      return;
-    }
-    if (!recordsLoaded) return;
-    _awaitingRecords = false;
-    if (hasRecordErrors) {
-      _initialized = false;
-      _error = 'No se pudieron comprobar tus registros previos.';
     } else {
-      _status = OnboardingStatus.pending;
-      _initialized = true;
+      _resolveEmpty(
+        hasRecordErrors: hasRecordErrors,
+        recordsLoaded: recordsLoaded,
+      );
     }
     notifyListeners();
   }
 
-  Future<void> _resolveWithoutMarker({
+  _OnboardingPreferences get _legacyPreferences => (
+    status: OnboardingStatus.legacy,
+    silhouette: silhouetteStyle,
+    goals: focusGoals,
+  );
+
+  Future<void> _resolveUnmarked({
     required bool hasExistingRecords,
     required bool hasRecordErrors,
     required bool recordsLoaded,
   }) async {
-    var hasLegacyProfile = false;
-    for (final key in _legacyProfileKeys) {
-      if (await _store.containsKey(key)) {
-        hasLegacyProfile = true;
-        break;
-      }
-    }
-
-    if (hasLegacyProfile || hasExistingRecords) {
-      _awaitingRecords = false;
-      final ok = await _persistStatus(OnboardingStatus.legacy);
-      if (!ok) {
-        _error = 'No se pudo confirmar el estado del perfil existente.';
-        return;
-      }
-      _status = OnboardingStatus.legacy;
-      _initialized = true;
-      return;
-    }
-
-    if (!recordsLoaded) {
-      _awaitingRecords = true;
-      _initialized = false;
-      return;
-    }
-
     _awaitingRecords = false;
+    if (hasExistingRecords) {
+      try {
+        await _persist(_legacyPreferences);
+        _initialized = true;
+      } catch (_) {
+        _error = 'No se pudo confirmar el estado del perfil existente.';
+      }
+      return;
+    }
+    _resolveEmpty(
+      hasRecordErrors: hasRecordErrors,
+      recordsLoaded: recordsLoaded,
+    );
+  }
+
+  void _resolveEmpty({
+    required bool hasRecordErrors,
+    required bool recordsLoaded,
+  }) {
+    _awaitingRecords = !recordsLoaded;
+    if (!recordsLoaded) {
+      return;
+    }
     if (hasRecordErrors) {
-      _initialized = false;
       _error = 'No se pudieron comprobar tus registros previos.';
       return;
     }
-
-    _status = OnboardingStatus.pending;
     _initialized = true;
   }
 
-  /// Marca el onboarding como omitido de forma explícita.
-  Future<bool> skip() => _serialized(() async {
-    try {
-      _error = null;
-      final ok = await _persistStatus(OnboardingStatus.skipped);
-      if (!ok) {
-        _error = 'No se pudo confirmar la omisión en el dispositivo.';
-        notifyListeners();
-        return false;
-      }
-      _status = OnboardingStatus.skipped;
-      _awaitingRecords = false;
-      _initialized = true;
-      notifyListeners();
+  /// Registra el inicio antes de que el flujo pueda crear claves de perfil.
+  Future<bool> begin() => _serialized(() async {
+    if (_initialized && (_hasSnapshot || status != OnboardingStatus.pending)) {
       return true;
-    } catch (e) {
-      _error = 'No se pudo guardar la omisión: $e';
-      notifyListeners();
-      return false;
     }
+    return _save(
+      _preferences,
+      'No se pudo guardar el inicio de la configuración.',
+    );
   });
 
-  /// Guarda preferencias visuales de E y marca completado solo si todo persiste.
+  Future<bool> skip() => _serialized(
+    () => _save((
+      status: OnboardingStatus.skipped,
+      silhouette: silhouetteStyle,
+      goals: focusGoals,
+    ), 'No se pudo confirmar la omisión en el dispositivo.'),
+  );
+
   Future<bool> complete({
     required SilhouetteStyle silhouetteStyle,
     required Set<OnboardingGoal> focusGoals,
-  }) => _serialized(() async {
-    try {
-      _error = null;
-      final savedSilhouette = await _store.setString(
-        _kSilhouette,
-        silhouetteStyle.name,
-      );
-      final savedGoals = await _store.setStringList(
-        _kGoals,
-        focusGoals.map((g) => g.name).toList(),
-      );
-      if (!savedSilhouette || !savedGoals) {
-        _error = 'No se pudieron guardar tus preferencias visuales.';
-        notifyListeners();
-        return false;
-      }
-      final savedStatus = await _persistStatus(OnboardingStatus.completed);
-      if (!savedStatus) {
-        _error = 'No se pudo confirmar el cierre de la configuración.';
-        notifyListeners();
-        return false;
-      }
-      _silhouetteStyle = silhouetteStyle;
-      _focusGoals = Set.unmodifiable(focusGoals);
-      _status = OnboardingStatus.completed;
-      _awaitingRecords = false;
-      _initialized = true;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _error = 'No se pudieron guardar tus preferencias: $e';
-      notifyListeners();
-      return false;
-    }
-  });
-
-  /// Actualiza la silueta desde Ajustes sin alterar otros datos.
-  Future<bool> setSilhouetteStyle(SilhouetteStyle style) =>
-      _serialized(() async {
-        try {
-          _error = null;
-          final ok = await _store.setString(_kSilhouette, style.name);
-          if (!ok) {
-            _error = 'No se pudo guardar la silueta en el dispositivo.';
-            notifyListeners();
-            return false;
-          }
-          _silhouetteStyle = style;
-          notifyListeners();
-          return true;
-        } catch (e) {
-          _error = 'No se pudo guardar la silueta: $e';
-          notifyListeners();
-          return false;
-        }
-      });
-
-  Future<bool> _persistStatus(OnboardingStatus next) async {
-    final wroteVersion = await _store.setInt(_kVersion, currentVersion);
-    if (!wroteVersion) return false;
-    return _store.setString(_kStatus, next.name);
+  }) {
+    final goals = Set<OnboardingGoal>.unmodifiable(focusGoals);
+    return _serialized(
+      () => _save((
+        status: OnboardingStatus.completed,
+        silhouette: silhouetteStyle,
+        goals: goals,
+      ), 'No se pudo guardar la configuración. Inténtalo de nuevo.'),
+    );
   }
+
+  Future<bool> setSilhouetteStyle(SilhouetteStyle style) => _serialized(
+    () => _save((
+      status: status,
+      silhouette: style,
+      goals: focusGoals,
+    ), 'No se pudo guardar la silueta.'),
+  );
+
+  Future<bool> _save(_OnboardingPreferences next, String errorMessage) async {
+    try {
+      if (!_initialized) throw StateError('Onboarding is not initialized');
+      await _persist(next);
+      _error = null;
+      return true;
+    } catch (_) {
+      _error = errorMessage;
+      return false;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<void> _persist(_OnboardingPreferences next) async {
+    final snapshot = jsonEncode({
+      'version': currentVersion,
+      'status': next.status.name,
+      'silhouette': next.silhouette.name,
+      'goals': next.goals.map((goal) => goal.name).toList(),
+    });
+    bool written;
+    try {
+      written = await _store.setString(_kSnapshot, snapshot);
+    } finally {
+      // SharedPreferences modifica su caché antes de que responda la plataforma.
+      await _store.reload();
+    }
+    if (!written || await _store.getString(_kSnapshot) != snapshot) {
+      throw StateError('Unconfirmed onboarding write');
+    }
+    _preferences = next;
+    _hasSnapshot = true;
+  }
+
+  _OnboardingPreferences _decodeSnapshot(String snapshot) {
+    final data = jsonDecode(snapshot) as Map<String, dynamic>;
+    if (data['version'] != currentVersion) {
+      throw const FormatException('Unsupported onboarding version');
+    }
+    return (
+      status: OnboardingStatus.values.byName(data['status'] as String),
+      silhouette: SilhouetteStyle.values.byName(data['silhouette'] as String),
+      goals: _parseGoals(data['goals'] as List<dynamic>),
+    );
+  }
+
+  Future<_OnboardingPreferences> _readE03() async {
+    final version = await _store.getInt(_kVersion);
+    final rawStatus = await _store.getString(_kStatus);
+    return (
+      status: OnboardingStatus.values.firstWhere(
+        (status) => version != null && status.name == rawStatus,
+        orElse: () => OnboardingStatus.pending,
+      ),
+      silhouette: SilhouetteStyle.fromStorage(
+        await _store.getString(_kSilhouette),
+      ),
+      goals: _parseGoals(await _store.getStringList(_kGoals) ?? const []),
+    );
+  }
+
+  Set<OnboardingGoal> _parseGoals(List<dynamic> names) => Set.unmodifiable(
+    OnboardingGoal.values.where((goal) => names.contains(goal.name)),
+  );
 }

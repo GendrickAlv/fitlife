@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants.dart';
 import '../../core/utils/validators.dart';
+import '../../data/models/user_profile.dart';
+import '../../data/repositories/profile_repository.dart';
 import '../../providers/profile_provider.dart';
 import '../../services/onboarding_service.dart';
 import '../../widgets/fit_life_layout.dart';
@@ -31,7 +35,13 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   late SilhouetteStyle _silhouette;
   bool _saving = false;
   bool _changingTheme = false;
+  ThemeMode? _failedTheme;
   String? _saveError;
+  String? _themeError;
+
+  bool get _busy => _saving || _changingTheme;
+  static const _unconfirmedProfile =
+      'No se pudo confirmar el guardado del perfil. Inténtalo de nuevo.';
 
   @override
   void initState() {
@@ -67,7 +77,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       : v.toString().replaceAll('.', ',');
 
   void _back() {
-    if (_saving) return;
+    if (_busy) return;
     if (_step > (widget.isEditing ? 1 : 0)) {
       setState(() {
         _saveError = null;
@@ -79,7 +89,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   }
 
   Future<void> _skip() async {
-    if (_saving) return;
+    if (_busy) return;
     if (widget.isEditing) {
       Navigator.of(context).pop(false);
       return;
@@ -103,24 +113,58 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   }
 
   Future<void> _changeTheme(ThemeMode mode) async {
-    if (_saving || _changingTheme) return;
+    if (_busy) return;
     final provider = context.read<ProfileProvider>();
-    if (provider.themeMode == mode) return;
+    if (_failedTheme == null && provider.themeMode == mode) return;
+    final onboarding = context.read<OnboardingService>();
     setState(() => _changingTheme = true);
-    await provider.update(provider.profile.copyWith(themeMode: mode));
+    String? error;
+    try {
+      final stored = await _readStoredProfile();
+      error = await _saveProfile(
+        provider,
+        onboarding,
+        stored.copyWith(themeMode: mode),
+      );
+    } catch (_) {
+      error = _unconfirmedProfile;
+    }
     if (!mounted) return;
     setState(() {
       _changingTheme = false;
-      if (provider.error != null) {
-        _saveError = provider.error;
-      } else {
-        _saveError = null;
-      }
+      _failedTheme = error == null ? null : mode;
+      _themeError = error;
     });
   }
 
+  Future<String?> _saveProfile(
+    ProfileProvider provider,
+    OnboardingService onboarding,
+    UserProfile expected,
+  ) async {
+    try {
+      if (!await onboarding.begin()) return onboarding.error;
+      await provider.update(expected);
+      final updateFailed = provider.error != null;
+      // Punto de integración con B: usar el resultado confirmado de update
+      // cuando el repositorio propague los rechazos de cada escritura.
+      final stored = await _readStoredProfile();
+      return !updateFailed && mapEquals(stored.toMap(), expected.toMap())
+          ? null
+          : _unconfirmedProfile;
+    } catch (_) {
+      return _unconfirmedProfile;
+    }
+  }
+
+  Future<UserProfile> _readStoredProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    return const ProfileRepository().load();
+  }
+
   Future<void> _finish() async {
-    if (_saving) return;
+    if (_busy || _failedTheme != null) return;
     setState(() {
       _saving = true;
       _saveError = null;
@@ -142,13 +186,16 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     if (nameInput.isNotEmpty ||
         parsedHeight != null ||
         _weeklySessions != null) {
-      await profileProvider.update(updatedProfile);
+      final error = await _saveProfile(
+        profileProvider,
+        onboarding,
+        updatedProfile,
+      );
       if (!mounted) return;
-      if (profileProvider.error != null) {
+      if (error != null) {
         setState(() {
           _saving = false;
-          _saveError =
-              'No se pudieron guardar tus preferencias. Inténtalo de nuevo.';
+          _saveError = error;
         });
         return;
       }
@@ -177,7 +224,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   Widget build(BuildContext context) {
     final canPop = widget.isEditing ? _step == 1 : _step == 0;
     return PopScope(
-      canPop: canPop && !_saving,
+      canPop: canPop && !_busy,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !canPop) _back();
       },
@@ -415,19 +462,27 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
               ChoiceChip(
                 label: Text(label),
                 selected: themeMode == mode,
-                onSelected: (_saving || _changingTheme)
-                    ? null
-                    : (_) => _changeTheme(mode),
+                onSelected: _busy ? null : (_) => _changeTheme(mode),
               ),
           ],
         ),
+        if (_themeError case final error?) ...[
+          const SizedBox(height: 16),
+          LoadNotice(
+            message: error,
+            onRetry: _busy ? null : () => _changeTheme(_failedTheme!),
+          ),
+        ],
         if (_saveError != null) ...[
           const SizedBox(height: 16),
-          LoadNotice(message: _saveError!, onRetry: _saving ? null : _finish),
+          LoadNotice(
+            message: _saveError!,
+            onRetry: _busy || _failedTheme != null ? null : _finish,
+          ),
         ],
         const SizedBox(height: 24),
         FilledButton(
-          onPressed: _saving ? null : _finish,
+          onPressed: _busy || _failedTheme != null ? null : _finish,
           child: Text(
             _saving
                 ? 'Guardando…'
