@@ -36,4 +36,20 @@
 ## 4. Verificación ejecutada
 - `flutter analyze --no-pub`: **0 incidencias**.
 - `flutter test --no-pub`: **112/112 pruebas aprobadas** (incluidas 4 nuevas pruebas de onboarding, omisión, detección de usuario previo con registros SQLite, cambio de tema sin perder borrador y diseño a `320 dp` al `200%`).
-- `flutter build apk --debug --no-pub`: **PASS** (`build/app/outputs/flutter-apk/app-debug.apk`, sin instalar en el Redmi).
+- `flutter build apk --debug --no-pub`: **PASS** (`build/app/outputs/flutter-apk/app-debug.apk`, sin instalar inicialmente; instalado después con `adb install -r`).
+
+---
+
+## 5. Validación física en Xiaomi Redmi Note 9 (`ac36496`)
+
+Actualización no destructiva mediante `adb -s 10.0.0.5:33285 install -r` (`Success`, conservando `firstInstallTime=2026-11-29 23:09:35`). **15/15 comprobaciones manuales aprobadas:**
+
+- Conservación de registros de peso, hidratación y actividades tras actualizar con `adb install -r`.
+- Splash con logotipo oficial, sin pantalla blanca prolongada y transición fluida.
+- Acceso al onboarding desde Perfil y ajustes.
+- Formularios legibles y cómodos; selección de objetivos.
+- Selección de las tres siluetas (`Neutral`, `Femenina`, `Masculina`) y aplicación correcta en `Hoy`.
+- Persistencia de preferencias tras reiniciar la aplicación.
+- Modo oscuro más neutro, identidad visual satisfactoria y ausencia de errores al cambiar de tema.
+
+**Pendientes de verificación física:** lectura con **TalkBack**, escalado físico de texto del sistema, cambio real de día y primera instalación limpia en un entorno independiente.

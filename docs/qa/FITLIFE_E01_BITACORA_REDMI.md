@@ -51,4 +51,17 @@
   - **Causa raíz confirmada:** La ejecución de `flutter install --debug -d 10.0.0.5:33285` ejecutó automáticamente `Uninstalling old version...` (`adb uninstall com.equipo4.fitlife`) antes de intentar la instalación, eliminando `/data/user/0/com.equipo4.fitlife` (`fitlife.db` y `SharedPreferences`). Confirmado mediante `adb shell dumpsys package com.equipo4.fitlife` (`firstInstallTime=2026-11-29 23:09:35`, `userId=10548`, `applicationId=com.equipo4.fitlife`).
   - **Revisión de código:** `AppDatabase` (`fitlife.db` v1) y `ProfileRepository` no contienen llamadas destructivas (`deleteDatabase`, `clear`, `onUpgrade` destructivo).
   - **Regla operativa:** No utilizar `flutter install` sobre instalaciones con datos de usuario; emplear `adb install -r` con la misma firma.
-- **Pendientes en dispositivo físico:** Cambio real de día con la app en memoria, lectura completa con **TalkBack** y validación visual de E03 cuando se autorice nueva instalación.
+- **Pendientes en dispositivo físico:** Cambio real de día con la app en memoria, lectura completa con **TalkBack**, escalado físico de texto y primera instalación limpia en entorno independiente.
+
+---
+
+## 5. Validación física E03 en Xiaomi Redmi Note 9 (commit `ac36496`)
+
+- **Instalación:** `adb -s 10.0.0.5:33285 install -r build\app\outputs\flutter-apk\app-debug.apk` → `Success` (`firstInstallTime=2026-11-29 23:09:35`, `lastUpdateTime=2026-11-29 23:37:57`).
+- **Resultado:** **15/15 comprobaciones manuales aprobadas**:
+  - Conservación de peso, hidratación y actividades tras actualizar mediante `adb install -r`.
+  - Splash con logotipo oficial, sin pantalla blanca prolongada y con transición fluida.
+  - Acceso al onboarding desde Perfil y ajustes, formularios legibles y selección de objetivos.
+  - Selección de las tres siluetas y aplicación correcta en `Hoy`.
+  - Persistencia de preferencias al reiniciar.
+  - Modo oscuro más neutro, identidad visual satisfactoria y ausencia de errores durante los cambios de tema.
