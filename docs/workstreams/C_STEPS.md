@@ -94,6 +94,18 @@ Base `fcf9c23`, Flutter 3.50.1, Dart 3.14.0, rama `fix/steps-reliability`.
 | `flutter analyze --no-pub` (2.ª versión) | **No issues found!** |
 | `flutter test --no-pub` suite completa (2.ª versión) | **135 de 135, All tests passed!** Queda un aviso previo en `stats_screen_test.dart` (toque fuera de pantalla en un gráfico); no es de C y no hace fallar la prueba |
 
+## 5 ter. Pruebas manuales en emulador (30/11/2026)
+
+Emulador Android Pixel 10 Pro XL (android-x64), app ejecutada con `flutter run` desde la rama `fix/steps-reliability` (commit `a18ae1a`). **No sustituye la matriz M09**: el emulador no camina y su acelerómetro es virtual.
+
+| # | Prueba | Resultado observado |
+|---|---|---|
+| E1 | Agregar pasos a mano | 820 + 8.000 = 8.820 y luego +20 = 8.840: suma exacta ✅ |
+| E2 | Cerrar la app por completo y volver a abrir | El total se conserva ✅ |
+| E3 | Abrir "Agregar pasos" con el conteo activo | Aparece el aviso "agrega solo los pasos que no se hayan contado" ✅ |
+| E4 | Cambiar la hora a 23:58 y pasar las 00:00 | Hoy (1 dic) empieza en 0; 30 nov conserva sus pasos en "Ver valores" ✅ |
+| E5 | Conteo activo moviendo el teléfono virtual de lado a lado (Extended controls → Virtual sensors) | Se detectan pasos al mover el eje X del acelerómetro virtual: 30 nov pasó de 8.840 a 8.845, y tras medianoche se contaron 11 pasos asignados a 1 dic ✅ (solo comprueba detección y día; no mide precisión) |
+
 ## 6. Qué NO se ejecutó (pendiente de quien tenga Flutter)
 
 Ya ejecutados en Windows: ver 5 bis. Pendiente: `flutter build apk --debug --no-pub` y la matriz M09.
