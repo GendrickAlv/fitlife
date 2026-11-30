@@ -125,25 +125,46 @@
   }, { camera: wide, cycle: 3.5 });
 
   function burpee(p, step) {
-    const [x, y, tilt, waist, wristX, wristY, footX, lift] = keyframes(p, [
-      [0, 250, 266, -88, 0, 272, 281, 255, 0],
-      [0.21, 231, 352, -41, 1, 322, 422, 255, 0],
-      [0.4, 233, 357, -7, 1, 379, 422, 106, 0],
-      [0.55, 232, 357, -7, 1, 379, 422, 106, 0],
-      [0.68, 231, 352, -42, 1, 322, 422, 254, 0],
-      [0.76, 242, 302, -72, 0.3, 340, 316, 255, 0],
-      [0.87, 249, step ? 266 : 230, -90, 0, step ? 273 : 301, step ? 275 : 47, 255, step ? 0 : 36],
-      [1, 250, 266, -88, 0, 272, 281, 255, 0],
+    const handX = highShoulder.x + 5;
+    const standing = [250, 267, -88, 268, 280];
+    const crouch = [241, 330, -13, handX, armSupportY];
+    const plankPose = [highPlank.x, highPlank.y, highPlankAngle, handX, armSupportY];
+    const [x, y, tilt, wristX, wristY] = keyframes(p, [
+      [0, ...standing], [0.22, ...crouch], [step ? 0.48 : 0.39, ...plankPose],
+      [0.55, ...plankPose], [step ? 0.75 : 0.67, ...crouch],
+      [0.81, 250, 305, -70, 316, 320],
+      [0.9, 250, step ? 252 : 228, -89, step ? 275 : 299, step ? 280 : 78],
+      [1, ...standing],
     ]);
-    const stride = step ? 35 * Math.sin(p * 4 * Math.PI) * waist : 0;
+    function foot(far) {
+      const offset = far ? -7 : 0;
+      const floor = [264 + offset, 0, 0];
+      const back = [plankAnkle.x + offset, 0, 69];
+      const out = step ? (far ? 0.22 : 0.35) : 0.23;
+      const arrived = step ? (far ? 0.39 : 0.48) : 0.39;
+      const returnStart = step ? (far ? 0.65 : 0.55) : 0.55;
+      const returned = step ? (far ? 0.75 : 0.67) : 0.67;
+      const [footX, clearance, angle] = keyframes(p, [
+        [0, ...floor], [out, ...floor],
+        [(out + arrived) / 2, 188 + offset, 55, 38], [arrived, ...back],
+        [returnStart, ...back],
+        [(returnStart + returned) / 2, 190 + offset, 57, 40], [returned, ...floor],
+        [0.82, ...floor], [0.9, 264 + offset, step ? 0 : 38, step ? 69 : 25],
+        [1, ...floor],
+      ]);
+      // Match the toe offset used by the side pose so planting and
+      // rolling onto the toes keep the sole at the same level.
+      const toeOffset = polar(polar(v(0, 0), angle + 90, 8), angle, 24).y;
+      return at(footX, ankleY + 8 - toeOffset - clearance, -1, angle);
+    }
     return side({
       x, y, torso: tilt, mat,
-      arms: [at(wristX, wristY, 1), at(wristX - 12, wristY + 1, -1)],
-      legs: [at(footX + stride, ankleY - lift, -1), at(footX - stride + 10, ankleY - lift - 10 * waist, -1)],
+      arms: [at(wristX, wristY, 1, 10), at(wristX - 6, wristY, 1, 10)],
+      legs: [foot(false), foot(true)],
     });
   }
-  define('hiit_burpee', (_, p) => burpee(p, false), { camera: [-8, -38, 556, 556], cycle: 3.4, poster: 0.44 });
-  define('hiit_step_back_burpee', (_, p) => burpee(p, true), { camera: wide, cycle: 4, poster: 0.47 });
+  define('hiit_burpee', (_, p) => burpee(p, false), { camera: [-8, -38, 556, 556], cycle: 3.8, poster: 0.45 });
+  define('hiit_step_back_burpee', (_, p) => burpee(p, true), { camera: wide, cycle: 4.5, poster: 0.53 });
 
   define('hiit_march_in_place', (_, p) => {
     const s = Math.sin(p * 2 * Math.PI);

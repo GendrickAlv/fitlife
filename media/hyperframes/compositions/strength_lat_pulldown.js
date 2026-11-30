@@ -15,7 +15,7 @@
   const neck = R.add(shoulder, R.mul(u, R.L.neck));
   const head = R.add(neck, R.mul(u, R.L.headR + 4));
   const WRIST_TOP = R.add(shoulder, R.v(22, -114));
-  const WRIST_BOTTOM = R.add(shoulder, R.v(40, 10));
+  const WRIST_BOTTOM = R.add(shoulder, R.v(33, 0));
   const PULLEY = R.v(WRIST_TOP.x + 4, 52);
   const POST_X = 452;
 
@@ -29,8 +29,8 @@
     s += R.capsule(R.v(PULLEY.x, 36), R.v(POST_X, 36), 10, C.equipmentLight);
     s += R.capsule(R.v(hip.x, SEAT_Y + 8), R.v(hip.x, FLOOR), 10, C.equipmentLight);
     s += R.capsule(R.v(hip.x - 42, SEAT_Y), R.v(hip.x + 40, SEAT_Y), 14, C.equipment);
-    s += R.capsule(R.v(knee.x - 6, knee.y - 26), R.v(knee.x + 22, knee.y - 26), 18, C.equipment);
-    s += R.capsule(R.v(knee.x + 30, knee.y - 26), R.v(POST_X - 6, knee.y - 26), 6, C.equipmentLight);
+    s += R.capsule(R.v(knee.x - 37, knee.y - 25), R.v(knee.x - 11, knee.y - 25), 18, C.equipment);
+    s += R.capsule(R.v(knee.x - 10, knee.y - 25), R.v(POST_X - 6, knee.y - 25), 6, C.equipmentLight);
     // Pila de peso que sube cuando la barra baja.
     s += `<rect x="${POST_X - 52}" y="${stackTop.toFixed(1)}" width="36" height="58" rx="5" fill="${C.equipment}"/>`;
     // Cable: barra → polea → travesaño → pila.
