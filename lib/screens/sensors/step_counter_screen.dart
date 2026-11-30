@@ -19,13 +19,16 @@ class StepCounterScreen extends StatelessWidget {
     final provider = context.read<StepProvider>();
     final count = await showDialog<int>(
       context: context,
-      builder: (_) => const _ManualStepsDialog(),
+      builder: (_) => _ManualStepsDialog(autoCounting: provider.isTracking),
     );
     if (count == null || !context.mounted) return;
-    await provider.addManualSteps(count);
+    final saved = await provider.addManualSteps(count);
     if (!context.mounted) return;
-    if (provider.error != null) {
-      AppSnack.error(context, 'No se pudo confirmar el registro de pasos.');
+    if (!saved) {
+      AppSnack.error(
+        context,
+        'No se pudieron guardar los pasos. No se agregó ningún paso; puedes intentarlo de nuevo.',
+      );
       return;
     }
     AppSnack.success(
@@ -173,7 +176,9 @@ class StepCounterScreen extends StatelessWidget {
               tilePadding: EdgeInsets.zero,
               children: [
                 Text(
-                  'El conteo automático detecta picos de aceleración con la aplicación activa. La posición del dispositivo puede afectar la estimación.',
+                  'El conteo automático detecta picos de aceleración con la aplicación activa. La posición del dispositivo puede afectar la estimación.\n\n'
+                  'Cada paso se asigna al día en que ocurre, también si cruzas la medianoche. Si cierras la aplicación o el sistema la detiene, el conteo se interrumpe y se conservan los pasos ya guardados.\n\n'
+                  'Los pasos agregados a mano se suman a los del sensor. Agrega solo los que el sensor no contó.',
                 ),
               ],
             ),
@@ -270,7 +275,10 @@ class _StepsChart extends StatelessWidget {
 
 /// Diálogo para agregar pasos manualmente (1 a 50.000).
 class _ManualStepsDialog extends StatefulWidget {
-  const _ManualStepsDialog();
+  const _ManualStepsDialog({required this.autoCounting});
+
+  /// Con el conteo automático activo se avisa para no sumar los mismos pasos.
+  final bool autoCounting;
 
   @override
   State<_ManualStepsDialog> createState() => _ManualStepsDialogState();
@@ -310,17 +318,29 @@ class _ManualStepsDialogState extends State<_ManualStepsDialog> {
       content: Form(
         key: _formKey,
         autovalidateMode: _autovalidate,
-        child: TextFormField(
-          controller: _controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Pasos',
-            suffixText: 'pasos',
-            border: OutlineInputBorder(),
-          ),
-          validator: _validate,
-          onFieldSubmitted: (_) => _submit(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (widget.autoCounting) ...[
+              const Text(
+                'El conteo automático está activo. Agrega solo los pasos que no se hayan contado.',
+              ),
+              const SizedBox(height: 12),
+            ],
+            TextFormField(
+              controller: _controller,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Pasos',
+                suffixText: 'pasos',
+                border: OutlineInputBorder(),
+              ),
+              validator: _validate,
+              onFieldSubmitted: (_) => _submit(),
+            ),
+          ],
         ),
       ),
       actions: [
