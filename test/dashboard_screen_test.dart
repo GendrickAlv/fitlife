@@ -475,6 +475,118 @@ void main() {
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       semantics.dispose();
     });
+
+    testWidgets(
+      'calendario muestra L M W J V S D con semántica completa en español',
+      (tester) async {
+        phone(tester);
+        final semantics = tester.ensureSemantics();
+        await open(tester, build);
+        for (final initial in ['L', 'M', 'W', 'J', 'V', 'S', 'D']) {
+          expect(find.text(initial), findsOneWidget);
+        }
+        final wednesday = dashboardWeek(now)[2];
+        final label = tester.getSemantics(date(wednesday)).label;
+        expect(label, contains('miércoles'));
+        semantics.dispose();
+      },
+    );
+
+    testWidgets(
+      'selectores mantienen altura uniforme a escala 100%, 130% y 200%',
+      (tester) async {
+        for (final scale in [1.0, 1.3, 2.0]) {
+          phone(tester);
+          await open(tester, () => build(scale: scale, reduceMotion: true));
+          final selector = find.byType(MetricSelector);
+          await tester.scrollUntilVisible(
+            selector,
+            180,
+            scrollable: find.byType(Scrollable).first,
+          );
+          for (final active in DashboardMetric.values) {
+            await tester.tap(metric(active));
+            await tester.pump();
+            final heights = [
+              for (final value in DashboardMetric.values)
+                tester.getSize(metric(value)).height,
+            ];
+            expect(heights.toSet(), hasLength(1));
+            expect(heights.first, greaterThanOrEqualTo(48));
+            expect(tester.takeException(), isNull);
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'sincroniza hoy al cambiar de día y muestra agua y peso registrados sin reiniciar',
+      (tester) async {
+        phone(tester);
+        var current = DateTime(2026, 11, 27, 10);
+        SharedPreferences.setMockInitialValues({});
+        final localDb = AppDatabase.forTesting();
+        addTearDown(localDb.close);
+        final water = HydrationProvider(WaterRepository(localDb));
+        final weight = WeightProvider(WeightRepository(localDb));
+        final activities = ActivityProvider(ActivityRepository(localDb));
+        final steps = StepProvider(StepRepository(localDb));
+        final challenges = ChallengeProvider(ChallengeRepository(localDb));
+        final profile = ProfileProvider(const ProfileRepository());
+        await tester.runAsync(() async {
+          await localDb.database;
+          await Future.wait([
+            water.load(),
+            weight.load(),
+            activities.load(),
+            steps.load(),
+            challenges.load(),
+            profile.load(),
+          ]);
+        });
+        Widget wrap(bool isActive) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: activities),
+            ChangeNotifierProvider.value(value: water),
+            ChangeNotifierProvider.value(value: weight),
+            ChangeNotifierProvider.value(value: steps),
+            ChangeNotifierProvider.value(value: challenges),
+            ChangeNotifierProvider.value(value: profile),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            locale: const Locale('es'),
+            supportedLocales: const [Locale('es')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: DashboardScreen(isActive: isActive, clock: () => current),
+          ),
+        );
+
+        await tester.pumpWidget(wrap(true));
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(find.textContaining('27 de noviembre'), findsOneWidget);
+        expect(find.text('0,0 L / 2,5 L'), findsOneWidget);
+
+        // El usuario cambia a otra pestaña, avanza al domingo 29 y registra agua y peso.
+        await tester.pumpWidget(wrap(false));
+        current = DateTime(2026, 11, 29, 12);
+        await tester.runAsync(() async {
+          await water.add(WaterEntry(amountMl: 500, date: current));
+          await weight.add(WeightEntry(weightKg: 71.5, date: current));
+        });
+
+        // Al volver a la pestaña Hoy, actualiza la fecha y refleja ambos registros.
+        await tester.pumpWidget(wrap(true));
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(find.textContaining('29 de noviembre'), findsOneWidget);
+        expect(find.text('0,5 L / 2,5 L'), findsOneWidget);
+
+        await tester.ensureVisible(metric(DashboardMetric.weight));
+        await tester.tap(metric(DashboardMetric.weight));
+        await tester.pumpAndSettle();
+        expect(find.text('71,5 kg'), findsOneWidget);
+      },
+    );
   });
 }
 

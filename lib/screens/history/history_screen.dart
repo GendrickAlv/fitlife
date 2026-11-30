@@ -212,7 +212,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             onRetry: provider.load,
           )
         else if (provider.isLoading && noActivities)
-          const Center(child: CircularProgressIndicator())
+          const LoadingNotice(label: 'Cargando actividades')
         else if (noActivities)
           const EmptyState(
             icon: Icons.history,
