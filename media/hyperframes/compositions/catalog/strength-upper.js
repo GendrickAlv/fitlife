@@ -80,12 +80,13 @@
     const hanging = 102 + L.torso + Math.sqrt(armReach ** 2 - (spacing - 35) ** 2);
     const y = lerp(hanging, 214, k);
     return front({
-      y, arms: [at(left, 102, 1, -90), at(right, 102, -1, -90)],
+      y, arms: [at(left, 102, -1, -90), at(right, 102, 1, -90)],
       legs: [[103, 15], [77, 165]],
       props: (p) => ({
         back: line(113, 99, 427, 99, 10, C.equipment) +
           line(113, 99, 113, floorY, 9) + line(427, 99, 427, floorY, 9) +
-          (band ? line(270, 101, p.left.leg.knee.x, p.left.leg.knee.y + 9, 5, C.region) : ''),
+          (band ? line(266, 101, p.left.leg.knee.x - 4, p.left.leg.knee.y + 7, 4, C.region) : ''),
+        front: band ? line(274, 101, p.left.leg.knee.x + 4, p.left.leg.knee.y + 7, 4, C.region) : '',
       }),
     });
   }

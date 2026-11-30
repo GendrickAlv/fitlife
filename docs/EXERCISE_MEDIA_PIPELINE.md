@@ -98,7 +98,8 @@ En el Pixel 10 Pro virtual, **Abdominales cortos** mostraba bloques al reproduci
 `ExerciseDemo` (`lib/screens/routines/library/exercise_demo.dart`) usa `video_player` con `VideoPlayerController.asset`:
 
 - Muestra el póster de entrada. El vídeo se crea al pulsar **Reproducir**, en bucle y sin sonido.
-- Se pausa al abrir otra ruta o al pasar a segundo plano, y libera el controlador en `dispose`.
+- Se pausa al abrir otra ruta o al pasar a segundo plano. Si el vídeo todavía está cargando, volver exige pulsar **Reproducir**. Salir de la ficha cancela la espera y libera el controlador.
+- Un error de decodificación durante la reproducción recupera el póster y anuncia el aviso. El botón expone el estado y la acción de reproducir o pausar a las tecnologías de asistencia.
 - Nunca se crean controladores en listas.
 - `video_player` tiene implementación oficial para Android, iOS, macOS y Web. En Windows y Linux, o si la carga falla o no responde en 8 s, queda el póster con un aviso y no se bloquea ninguna acción.
 - Dependencia añadida: `video_player` ^2.14.1. El lock solo suma paquetes nuevos y no cambia versiones existentes.

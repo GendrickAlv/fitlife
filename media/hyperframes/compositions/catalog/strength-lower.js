@@ -160,26 +160,28 @@
     });
   }, { camera: ground, contacts: [['near.arm.wrist'], ['near.leg.ankle']], cycle: 4.2 });
 
-  function supine(k, p, bicycle = false) {
-    const alternating = Math.sin(2 * Math.PI * p);
-    const x = bicycle ? 241 : lerp(246, 236, k);
-    const y = bicycle ? 413 : lerp(413, 395, k);
-    const torso = bicycle ? 180 + 10 * Math.abs(alternating) : lerp(180, 165, k);
-    const sh = polar(v(x, y), torso, L.torso);
+  define('strength_reverse_crunch', (k) => side({
+    x: lerp(246, 236, k), y: lerp(413, 395, k),
+    torso: lerp(180, 165, k), neckAngle: 180, arms: [[91, 3]],
+    legs: [[lerp(-61, -129, k), lerp(11, -29, k), 20]], mat: [63, 477],
+  }), { camera: ground });
+  define('strength_bicycle_crunch', (_, p) => {
+    const turn = Math.sin(2 * Math.PI * p);
+    const near = (turn + 1) / 2;
+    const far = 1 - near;
+    const hip = v(246, 409);
+    const torso = 201 + 18 * turn ** 2;
+    const shoulder = polar(hip, torso, L.torso);
+    const head = polar(shoulder, 187, L.neck + L.headR + 4);
+    const pedal = (bend) => [lerp(-8, -125, bend), lerp(-8, 12, bend), 17];
     return side({
-      x, y, torso, neckAngle: bicycle ? 203 : 180,
-      arms: bicycle ? [target(sh, -18, -23, -1)] : [[91, 3]],
-      legs: bicycle
-        ? [
-          [lerp(-101, -27, (alternating + 1) / 2), lerp(22, -32, (alternating + 1) / 2), 21],
-          [lerp(-27, -101, (alternating + 1) / 2), lerp(-32, 22, (alternating + 1) / 2), 21],
-        ]
-        : [[lerp(-61, -129, k), lerp(11, -29, k), 20]],
+      x: hip.x, y: hip.y, torso, neckAngle: 187, headAngle: 187, facing: -1,
+      arms: [at(head.x + 18 - 10 * far, head.y - 2 - 9 * far, -1),
+        at(head.x + 10 + 10 * near, head.y + 3 + 8 * near, 1)],
+      legs: [pedal(near), pedal(far)],
       mat: [63, 477],
     });
-  }
-  define('strength_reverse_crunch', (k, p) => supine(k, p), { camera: ground });
-  define('strength_bicycle_crunch', (k, p) => supine(k, p, true), { camera: ground, cycle: 1.7, repeats: 2 });
+  }, { camera: ground, cycle: 2.6, repeats: 2, poster: 0.25, contacts: [['hip']] });
 
   define('strength_russian_twist', (_, p) => {
     const rotation = Math.sin(2 * Math.PI * p);

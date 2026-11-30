@@ -99,6 +99,7 @@ class TrainingFacets {
     'pullup_bar': 'Barra de dominadas',
     'box': 'Cajón o escalón',
     'jump_rope': 'Cuerda',
+    'bicycle': 'Bicicleta',
     'cardio_machine': 'Máquina de cardio',
   };
 
@@ -115,6 +116,7 @@ class TrainingFacets {
     'band': 'Banda',
     'kettlebell': 'Pesa rusa',
     'pullup_bar': 'Barra de dominadas',
+    'bicycle': 'Bicicleta',
     'cardio_machine': 'Máquina de cardio',
   };
 

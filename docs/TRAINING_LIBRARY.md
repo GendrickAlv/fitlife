@@ -2,7 +2,7 @@
 
 Ampliación del módulo Entrenar con un catálogo local de ejercicios, filtros por modalidad, músculo y equipo, plantillas copiables, fichas con demostración animada y selección múltiple para el formulario de rutinas. Es un adelanto acotado de F05 (RF-01, RF-10, RNF-01/02/04/06). La sesión activa, los temporizadores y el registro por serie siguen en F05. [Informe](TRAINING_LIBRARY_REPORT.md) · [Pipeline de medios](EXERCISE_MEDIA_PIPELINE.md) · [Fuentes](EXERCISE_CATALOG_SOURCES.md)
 
-Las 136 fichas del catálogo cuentan con un MP4 y un póster propios. Abre Entrenar, elige Explorar, toca un ejercicio y pulsa Reproducir. Las demostraciones se guardan en los recursos locales de FitLife y comparten el rig 2D y las zonas musculares de las fichas.
+Las 136 fichas del catálogo cuentan con un MP4 y un póster propios. Abre Entrenar, elige Explorar, toca un ejercicio y pulsa Reproducir. Las demostraciones se guardan en los recursos locales de FitLife y comparten el rig 2D y las zonas musculares de las fichas. El filtro de equipo distingue el ciclismo al aire libre y la bicicleta estática. Las pechadas inclinadas figuran con banco como ejemplo de superficie estable elevada. [Revisión del frente D](workstreams/D_LIBRARY.md)
 
 ## Cuatro conceptos que no se mezclan
 

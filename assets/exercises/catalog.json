@@ -281,6 +281,30 @@
       "url": "https://www.cdc.gov/physical-activity-basics/adding-adults/what-counts.html",
       "accessed": "2026-11-29",
       "supports": "Ejemplos de actividades aeróbicas moderadas y vigorosas (caminata, ciclismo, carrera, natación)"
+    },
+    {
+      "id": "ace_chin_up_technique",
+      "organization": "American Council on Exercise",
+      "title": "The ACE Do It Better Series: Chin-ups",
+      "url": "https://www.acefitness.org/continuing-education/certified/february-2025/8800/the-ace-do-it-better-series-chin-ups/",
+      "accessed": "2026-11-29",
+      "supports": "Agarre supino, recorrido de los codos y musculatura de la variante"
+    },
+    {
+      "id": "ace_bicycle_maneuver",
+      "organization": "American Council on Exercise",
+      "title": "Bicycle Maneuver (protocolo del estudio de ACE)",
+      "url": "https://www.acefitness.org/getfit/studies/bestworstabexercises.pdf",
+      "accessed": "2026-11-29",
+      "supports": "Alternancia de codo y rodilla contrarios y posición inicial de la bicicleta abdominal"
+    },
+    {
+      "id": "ace_standing_triangle",
+      "organization": "American Council on Exercise",
+      "title": "Extended Triangle (Utthita Trikonasana)",
+      "url": "https://www.acefitness.org/certifiednewsarticle/2530/make-your-women-say-om/",
+      "accessed": "2026-11-29",
+      "supports": "Postura de pie, apoyo de los pies, inclinación desde la cadera y mano sobre la espinilla"
     }
   ],
   "exercises": [
@@ -1051,7 +1075,8 @@
       ],
       "sources": [
         "ace_equipment_pull_up_bar",
-        "ace_back_exercise_research"
+        "ace_back_exercise_research",
+        "ace_chin_up_technique"
       ],
       "reviewStatus": "draft"
     },
@@ -3428,7 +3453,7 @@
       },
       "instructions": [
         "Acuéstate boca arriba con las manos junto a la cabeza y las piernas elevadas.",
-        "Lleva el codo hacia la rodilla contraria mientras estiras la otra pierna.",
+        "Eleva los hombros y gira el torso para acercar un codo a la rodilla contraria mientras estiras la otra pierna.",
         "Alterna de lado con un ritmo controlado."
       ],
       "commonMistakes": [
@@ -3436,7 +3461,8 @@
         "Hacerlo muy rápido sin rotar el torso."
       ],
       "sources": [
-        "ace_beginner_at_home_workouts"
+        "ace_beginner_at_home_workouts",
+        "ace_bicycle_maneuver"
       ],
       "reviewStatus": "draft"
     },
@@ -3687,7 +3713,7 @@
         "upper_body"
       ],
       "equipment": [
-        "bodyweight"
+        "bench"
       ],
       "locations": [
         "home",
@@ -5731,7 +5757,7 @@
       },
       "instructions": [
         "De pie, da un paso largo hacia adelante y gira el pie trasero unos 45 grados hacia afuera.",
-        "Dobla la rodilla delantera sobre el tobillo, con el talón trasero apoyado.",
+        "Dobla la rodilla delantera sobre el tobillo. Mantén la pierna trasera extendida y el talón apoyado.",
         "Eleva los brazos sobre la cabeza con la cadera y el torso hacia el frente.",
         "Mantén unas respiraciones y cambia de lado."
       ],
@@ -5939,7 +5965,7 @@
       "instructions": [
         "Separa los pies unos 90 cm y gira el pie delantero hacia afuera y el trasero unos 45 grados.",
         "Extiende los brazos a la altura de los hombros.",
-        "Inclina el torso hacia el lado y apoya la mano en la pierna, un bloque o una silla.",
+        "Con ambas piernas extendidas, inclínate desde la cadera y apoya la mano en la espinilla, un bloque o una silla.",
         "Mantén unas respiraciones y cambia de lado."
       ],
       "commonMistakes": [
@@ -5947,7 +5973,8 @@
         "Girar el pecho hacia el suelo."
       ],
       "sources": [
-        "ace_chair_yoga_poses"
+        "ace_chair_yoga_poses",
+        "ace_standing_triangle"
       ],
       "reviewStatus": "draft"
     },
@@ -7233,7 +7260,7 @@
         "lower_body"
       ],
       "equipment": [
-        "bodyweight"
+        "bicycle"
       ],
       "locations": [
         "outdoor"

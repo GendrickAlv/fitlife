@@ -13,7 +13,15 @@
 
   define('mobility_neck_rotation', (_, p) => {
     const turn = Math.sin(2 * Math.PI * p);
-    return chair({ arms: rest, headOffset: [15 * turn, 0], headAngle: -90 + 24 * turn });
+    return chair({
+      arms: rest,
+      headOffset: [4 * turn, 0],
+      props: (p) => ({
+        ...chairProps(),
+        // El indicador de orientación recorre la cara a altura constante.
+        front: `<circle cx="${p.head.x + 15 * turn}" cy="${p.head.y + 2}" r="3.8" fill="${R.C.region}"/>`,
+      }),
+    });
   }, chairOptions);
   define('mobility_neck_side_stretch', (k) => chair({
     arms: [at(218, 364, 1), at(303, 354, -1)],

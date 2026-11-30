@@ -176,6 +176,19 @@ void main() {
       }
     });
 
+    test('el filtro de equipo distingue la bicicleta y el apoyo elevado', () {
+      final cycling = search(
+        const ExerciseFilter(modality: 'cardio', equipment: {'bicycle'}),
+      );
+      expect(_ids(cycling), ['cardio_cycling_outdoor']);
+      final withoutEquipment = _ids(
+        search(const ExerciseFilter(equipment: {'none'})),
+      );
+      expect(withoutEquipment, contains('strength_push_up'));
+      expect(withoutEquipment, isNot(contains('cardio_cycling_outdoor')));
+      expect(withoutEquipment, isNot(contains('calisthenics_incline_push_up')));
+    });
+
     test('una modalidad no se confunde con un músculo o un entorno', () {
       final yoga = search(const ExerciseFilter(modality: 'yoga'));
       expect(yoga, isNotEmpty);
