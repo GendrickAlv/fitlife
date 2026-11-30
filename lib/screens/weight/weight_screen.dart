@@ -120,7 +120,7 @@ class _WeightScreenState extends State<WeightScreen> {
             ),
           )
         else if (provider.isLoading && entries.isEmpty)
-          const Center(child: CircularProgressIndicator())
+          const LoadingNotice(label: 'Cargando registros de peso')
         else if (latest == null)
           const EmptyState(
             icon: Icons.monitor_weight_outlined,

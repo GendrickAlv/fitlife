@@ -1,4 +1,5 @@
 import 'package:fitlife/core/theme/app_theme.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:fitlife/data/database/app_database.dart';
 import 'package:fitlife/data/models/activity.dart';
 import 'package:fitlife/data/models/water_entry.dart';
@@ -172,4 +173,107 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'interacción completa en Actividad (toque en gráficos, 30 días, valores)',
+    (tester) async {
+      await pumpStats(tester, withData: true);
+      await tester.tap(find.byType(BarChart));
+      await tester.pump();
+      final activityScroll = find.descendant(
+        of: find.byKey(const PageStorageKey('stats-activity')),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.byType(LineChart),
+        150,
+        scrollable: activityScroll,
+      );
+      await tester.tap(find.byType(LineChart));
+      await tester.pump();
+      final values = find.text('Ver minutos y calorías por fecha');
+      await tester.scrollUntilVisible(values, 200, scrollable: activityScroll);
+      await tester.tap(values);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('30 días'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('7 días'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Peso'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Actividad'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'cambio dinámico de tema oscuro a claro con StatsScreen montada',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final db = AppDatabase.forTesting();
+      addTearDown(db.close);
+      final now = DateTime.now();
+      final activity = ActivityProvider(ActivityRepository(db));
+      final weight = WeightProvider(WeightRepository(db));
+      final hydration = HydrationProvider(WaterRepository(db));
+      final profile = ProfileProvider(const ProfileRepository());
+      await tester.runAsync(() async {
+        await db.database;
+        await ActivityRepository(db).insert(_act(now, 'Cardio'));
+        await ActivityRepository(db)
+            .insert(_act(DateTime(now.year, now.month, now.day - 1), 'Fuerza'));
+        await Future.wait([
+          activity.load(),
+          weight.load(),
+          hydration.load(),
+          profile.load(),
+        ]);
+      });
+
+      tester.view.physicalSize = const Size(360 * 3, 800 * 3);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(() {
+        tester.platformDispatcher.clearPlatformBrightnessTestValue();
+        tester.view.reset();
+      });
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: activity),
+            ChangeNotifierProvider.value(value: weight),
+            ChangeNotifierProvider.value(value: hydration),
+            ChangeNotifierProvider.value(value: profile),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: ThemeMode.system,
+            locale: const Locale('es'),
+            supportedLocales: const [Locale('es')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: const StatsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Sesiones por categoría'),
+        300,
+        scrollable: find.descendant(
+          of: find.byKey(const PageStorageKey('stats-activity')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

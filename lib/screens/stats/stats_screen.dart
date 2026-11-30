@@ -120,7 +120,7 @@ class _ActivityTab extends StatelessWidget {
             onRetry: provider.load,
           )
         else if (provider.isLoading && provider.activities.isEmpty)
-          const Center(child: CircularProgressIndicator()),
+          const LoadingNotice(label: 'Cargando estadísticas de actividad'),
         if ((!provider.isLoading && provider.error == null) ||
             provider.activities.isNotEmpty) ...[
           if (inPeriod.isNotEmpty) ...[
@@ -199,7 +199,7 @@ class _WeightTab extends StatelessWidget {
             onRetry: provider.load,
           )
         else if (provider.isLoading && provider.entries.isEmpty)
-          const Center(child: CircularProgressIndicator()),
+          const LoadingNotice(label: 'Cargando estadísticas de peso'),
         if ((!provider.isLoading && provider.error == null) ||
             provider.entries.isNotEmpty) ...[
           if (values.isNotEmpty) ...[
@@ -267,7 +267,7 @@ class _HydrationTab extends StatelessWidget {
             onRetry: provider.load,
           )
         else if (provider.isLoading && provider.entries.isEmpty)
-          const Center(child: CircularProgressIndicator()),
+          const LoadingNotice(label: 'Cargando estadísticas de hidratación'),
         if ((!provider.isLoading && provider.error == null) ||
             provider.entries.isNotEmpty) ...[
           SummaryTiles(

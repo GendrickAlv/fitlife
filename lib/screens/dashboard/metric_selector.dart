@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'dashboard_reading.dart';
@@ -24,12 +26,18 @@ class MetricSelector extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = 8.0;
-        final stacked =
-            constraints.maxWidth < 300 ||
-            MediaQuery.textScalerOf(context).scale(14) > 19;
+        final scaler = MediaQuery.textScalerOf(context);
+        final stacked = constraints.maxWidth < 312 || scaler.scale(14) > 17.5;
         final expansion = stacked
             ? 0.0
             : constraints.maxWidth - 4 * _targetWidth - 3 * gap;
+        final minHeight = stacked
+            ? 56.0
+            : _expandedHeight(
+                context,
+                maxTextWidth: math.max(1.0, _targetWidth + expansion - 46),
+                scaler: scaler,
+              );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -46,6 +54,7 @@ class MetricSelector extends StatelessWidget {
                     reading: reading,
                     selected: metric == selected,
                     availableExpansion: expansion,
+                    minHeight: minHeight,
                     duration: duration,
                     onPressed: () => onSelected(metric),
                   ),
@@ -72,6 +81,28 @@ class MetricSelector extends StatelessWidget {
       },
     );
   }
+
+  double _expandedHeight(
+    BuildContext context, {
+    required double maxTextWidth,
+    required TextScaler scaler,
+  }) {
+    final textTheme = Theme.of(context).textTheme;
+    final direction = Directionality.of(context);
+    double measure(String text, TextStyle? style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+      )..layout(maxWidth: maxTextWidth);
+      return painter.height;
+    }
+
+    final contentHeight =
+        measure(selected.label, textTheme.bodySmall) +
+        measure(reading.value, textTheme.titleMedium);
+    return math.max(60.0, contentHeight + 16.0);
+  }
 }
 
 class _MetricButton extends StatelessWidget {
@@ -80,6 +111,7 @@ class _MetricButton extends StatelessWidget {
     required this.reading,
     required this.selected,
     required this.availableExpansion,
+    required this.minHeight,
     required this.duration,
     required this.onPressed,
   });
@@ -88,6 +120,7 @@ class _MetricButton extends StatelessWidget {
   final DashboardReading reading;
   final bool selected;
   final double availableExpansion;
+  final double minHeight;
   final Duration duration;
   final VoidCallback onPressed;
 
@@ -113,7 +146,7 @@ class _MetricButton extends StatelessWidget {
           tween: Tween<double>(end: selected ? 1 : 0),
           builder: (context, part, child) => ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: 60,
+              minHeight: minHeight,
               minWidth: _targetWidth + availableExpansion * part,
               maxWidth: _targetWidth + availableExpansion * part,
             ),
@@ -131,10 +164,7 @@ class _MetricButton extends StatelessWidget {
             child: InkWell(
               onTap: onPressed,
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 12,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final icon = Icon(
