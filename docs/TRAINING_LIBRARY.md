@@ -84,7 +84,7 @@ Las calorías de una plantilla copiada quedan en 0. El campo conserva su semánt
 - El grupo muscular compara con los músculos **principales**. «Cuerpo completo» usa la zona `full_body`.
 - Equipo admite varias opciones, que se combinan con O. «Sin equipo» significa que solo hace falta peso corporal o una esterilla.
 - Los filtros visibles dependen de la modalidad: Fuerza y Calistenia filtran por músculo, Yoga y Movilidad por zona y HIIT por impacto. Equipo, entorno y dificultad están en «Equipo y más».
-- El filtro vive en el estado de la pantalla. Abrir una ficha y volver conserva el texto, los filtros, la selección y el scroll.
+- El filtro vive en el estado de la pantalla. Abrir una ficha y volver conserva el texto, los filtros, la selección y el scroll. Cuando no hay coincidencias, **Limpiar filtros** borra la búsqueda y los filtros activos y mantiene la modalidad abierta.
 
 ## Selección múltiple
 

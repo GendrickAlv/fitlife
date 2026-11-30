@@ -246,6 +246,8 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
         _filter.equipment.length +
         (_filter.location == null ? 0 : 1) +
         (_filter.difficulty == null ? 0 : 1);
+    final isLoading = provider.isLoading && provider.exercises.isEmpty;
+    final showsEmptyState = count == 0 && provider.error == null && !isLoading;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -285,7 +287,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                 extra == 0 ? 'Equipo y más' : 'Equipo y más ($extra)',
               ),
             ),
-            if (_filter.activeCount > 0)
+            if (_filter.activeCount > 0 && !showsEmptyState)
               TextButton(
                 onPressed: () {
                   _search.clear();
@@ -301,12 +303,12 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
             message: 'No se pudo cargar la biblioteca.',
             onRetry: () => provider.load(force: true),
           )
-        else if (provider.isLoading && provider.exercises.isEmpty)
+        else if (isLoading)
           const Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()),
           )
-        else if (count == 0)
+        else if (showsEmptyState)
           EmptyState(
             icon: Icons.search_off,
             title: 'Sin coincidencias',

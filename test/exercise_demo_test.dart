@@ -126,6 +126,34 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('la acción semántica ocupa solo el botón de video', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await open(tester);
+      await tester.pump();
+      expect(
+        find.bySemanticsLabel('Ilustración de Pechadas, posición clave'),
+        findsOneWidget,
+      );
+      final button = find.ancestor(
+        of: find.text('Reproducir'),
+        matching: find.byWidgetPredicate((widget) => widget is FilledButton),
+      );
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('Reproducir demostración'),
+      );
+      final size = tester.getSize(button);
+      expect(size.height, greaterThanOrEqualTo(48));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(node.rect.size, size);
+      expect(platform.events, isEmpty);
+    } finally {
+      semantics.dispose();
+    }
+  });
+
   testWidgets('terminar de cargar en segundo plano no inicia el vídeo', (
     tester,
   ) async {
@@ -209,6 +237,65 @@ void main() {
     await tester.pump();
     expect(platform.played, isEmpty);
     expect(platform.disposed, [1]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('20 aperturas por ruta liberan cada controlador de video', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        theme: AppTheme.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: const Scaffold(body: Text('Biblioteca')),
+      ),
+    );
+
+    for (var i = 0; i < 20; i++) {
+      final exercise = catalog.byId(i.isEven ? id : 'hiit_burpee')!;
+      unawaited(
+        navigator.currentState!.push<void>(
+          MaterialPageRoute(
+            builder: (_) => Scaffold(
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: 280,
+                  child: ExerciseDemo(exercise: exercise),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(platform.events, hasLength(i));
+      await tapPlay(tester);
+      if (i.isEven) {
+        platform.ready();
+        await tester.pump();
+        expect(find.text('Pausar'), findsOneWidget);
+      }
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Biblioteca'), findsOneWidget);
+      expect(platform.disposed, hasLength(i + 1));
+    }
+
+    expect(
+      platform.disposed,
+      orderedEquals(Iterable<int>.generate(20, (i) => i + 1)),
+    );
+    expect(
+      platform.played,
+      orderedEquals(Iterable<int>.generate(10, (i) => i * 2 + 1)),
+    );
     expect(tester.takeException(), isNull);
   });
 

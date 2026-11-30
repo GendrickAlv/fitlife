@@ -359,6 +359,45 @@ void main() {
     Future<List<Routine>> stored(WidgetTester tester, AppDatabase db) async =>
         (await tester.runAsync(() => RoutineRepository(db).getAll()))!;
 
+    testWidgets(
+      'TR-03 limpiar el vacío restaura los resultados de la modalidad',
+      (tester) async {
+        phone(tester);
+        final db = AppDatabase.forTesting();
+        await tester.runAsync(() => db.database);
+        await tester.pumpWidget(
+          app(db, const ExerciseLibraryScreen(modality: 'strength')),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.widgetWithText(FilterChip, 'Pecho'));
+        await tester.pumpAndSettle();
+        expect(find.text('Pechadas'), findsOneWidget);
+
+        final search = find.byType(TextField);
+        await tester.enterText(search, 'ejercicio inexistente');
+        await tester.pumpAndSettle();
+        expect(find.text('Sin coincidencias'), findsOneWidget);
+        final clear = find.text('Limpiar filtros');
+        expect(clear, findsOneWidget);
+        await tester.tap(clear);
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+        expect(
+          tester
+              .widget<FilterChip>(find.widgetWithText(FilterChip, 'Pecho'))
+              .selected,
+          isFalse,
+        );
+        expect(find.text('Sin coincidencias'), findsNothing);
+        final fullCount = catalog.exercises
+            .where((exercise) => exercise.modalities.contains('strength'))
+            .length;
+        expect(find.text('$fullCount ejercicios'), findsOneWidget);
+      },
+    );
+
     testWidgets('TR-03 selección múltiple devuelve ambos y conserva filtros', (
       tester,
     ) async {
@@ -542,43 +581,58 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final dark in [false, true]) {
-      testWidgets(
-        'TR-10 texto al 200 % a 320 dp sin desbordes (${dark ? 'oscuro' : 'claro'})',
-        (tester) async {
-          tester.view.physicalSize = const Size(320 * 3, 900 * 3);
-          tester.view.devicePixelRatio = 3;
-          tester.platformDispatcher.textScaleFactorTestValue = 2;
-          addTearDown(tester.view.reset);
-          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          final db = AppDatabase.forTesting();
-          await tester.runAsync(() => db.database);
-          Widget themed(Widget home) =>
-              Theme(data: dark ? AppTheme.dark : AppTheme.light, child: home);
-          await tester.pumpWidget(
-            app(db, themed(const ExerciseLibraryScreen(modality: 'strength'))),
-          );
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          await tester.pumpWidget(
-            app(
-              db,
-              themed(
-                ExerciseDetailScreen(
-                  exercise: catalog.byId('strength_push_up')!,
+    const displayCases = [
+      (320.0, 1.0),
+      (320.0, 1.3),
+      (320.0, 2.0),
+      (360.0, 1.0),
+      (360.0, 1.3),
+      (360.0, 2.0),
+    ];
+    for (final (width, scale) in displayCases) {
+      for (final dark in [false, true]) {
+        testWidgets(
+          'TR-10 a ${width.toInt()} dp y ${(scale * 100).round()} % (${dark ? 'oscuro' : 'claro'})',
+          (tester) async {
+            tester.view.physicalSize = Size(width * 3, 900 * 3);
+            tester.view.devicePixelRatio = 3;
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(tester.view.reset);
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
+            final db = AppDatabase.forTesting();
+            await tester.runAsync(() => db.database);
+            Widget themed(Widget home) =>
+                Theme(data: dark ? AppTheme.dark : AppTheme.light, child: home);
+            await tester.pumpWidget(
+              app(
+                db,
+                themed(const ExerciseLibraryScreen(modality: 'strength')),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(
+              app(
+                db,
+                themed(
+                  ExerciseDetailScreen(
+                    exercise: catalog.byId('strength_push_up')!,
+                  ),
                 ),
               ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          await tester.pumpWidget(
-            app(db, themed(const ExerciseLibraryScreen(selectionMode: true))),
-          );
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-        },
-      );
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(
+              app(db, themed(const ExerciseLibraryScreen(selectionMode: true))),
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
     }
 
     testWidgets('Entrenar › Explorar muestra modalidades y plantillas', (
