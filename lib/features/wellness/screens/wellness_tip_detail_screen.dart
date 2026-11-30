@@ -61,21 +61,12 @@ class WellnessTipDetailScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(tip.category.icon, size: 16, color: accent),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                tip.category.label,
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  color: accent,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
+                        Text(
+                          tip.category.label,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: accent,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Semantics(

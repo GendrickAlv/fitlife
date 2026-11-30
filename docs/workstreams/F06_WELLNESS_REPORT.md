@@ -89,10 +89,27 @@ import 'package:fitlife/features/wellness/wellness.dart';
 
 ---
 
-## 4. Verificación ejecutada y resultados reales
+## 4. Auditoría editorial y revisión visual en emulador
 
-### Entorno y comandos
-- Sistema operativo de ejecución: Windows (runner local `flutter_test` con Flutter `3.50.1` / Dart `3.14.0`).
+- **Auditoría fuente por fuente (15/15 consejos):**
+  - Se contrastaron todas las afirmaciones relevantes, cifras y ámbitos de aplicabilidad de los 15 consejos frente a sus fuentes primarias en `docs/research/WELLNESS_SOURCES.md`.
+  - Se corrigieron seis matices de redacción para evitar extrapolaciones entre fuentes distintas o ejemplos no citados directamente:
+    - `hydration_plain_water`: síntomas de deshidratación alineados literalmente con CDC (`menor claridad mental, cambios de ánimo y sobrecalentamiento`).
+    - `training_aerobic_weekly`: redacción centrada en la combinación flexible de intensidades moderada y vigorosa según OMS 2020.
+    - `rest_sleep_duration`: rango estricto de Watson et al. (2015) (`18–60 años`, `≥7 h/noche`, y nota de `>9 h` en jóvenes/deuda de sueño), separando referencias por edad fuera de ese rango.
+    - `recovery_sleep_adaptation`: puntos clave alineados estrictamente con Fullagar et al. (2015) sobre privación de sueño y recuperación fisiológica/cognitiva.
+    - `mobility_static_stretching`: criterio de intensidad alineado literalmente con Garber et al. (2011) (`tirantez o leve molestia, sin forzar dolor agudo`).
+    - `daily_reduce_sedentary`: aplicabilidad precisada a evidencia principal en adultos de mediana edad y mayores (Ekelund et al., 2019).
+- **Revisión visual en emulador Android (`Pixel_7`, `1080×2400`):**
+  - Se compiló un entrypoint temporal aislado (`_preview_main.dart`, eliminado antes de los commits finales para no alterar archivos compartidos) y se inspeccionaron capturas reales de `WellnessCatalogScreen` y `WellnessTipDetailScreen` en tema claro (`cmd uimode night no`) y tema oscuro (`cmd uimode night yes`).
+  - Tras la primera revisión visual, se retiró el icono pequeño redundante junto a la etiqueta de categoría en `FeaturedWellnessCard` y `WellnessTipDetailScreen` porque la ilustración vectorial (`WellnessIllustration`) ya cumplía esa función, verificando la mejora en la captura final en modo oscuro.
+
+---
+
+## 5. Verificación ejecutada y resultados reales
+
+### Entorno y comandos (tras la última edición de código)
+- Sistema operativo de ejecución: Windows (`flutter_test` con Flutter `3.50.1` / Dart `3.14.0`) + emulador Android `Pixel_7` (`emulator-5554`, `1080×2400`) para revisión visual aislada.
 - Resolución inicial de paquetes sin modificar `pubspec.lock`:
   - `$env:FLUTTER_WINDOWS='false'; flutter pub get --enforce-lockfile` → código de salida `0`.
 - Análisis estático:
@@ -109,6 +126,8 @@ import 'package:fitlife/features/wellness/wellness.dart';
 - Suite completa del repositorio:
   - `flutter test --no-pub` → **129/129 pruebas aprobadas** (`112` existentes + `17` nuevas de bienestar).
 
-### Pendientes fuera del alcance de esta rama
-- Integración del acceso en `AppRoutes` y `Inicio` (cuando el equipo apruebe el punto de entrada).
-- Validación visual manual en dispositivo físico Android (incluyendo TalkBack y escalado físico del sistema).
+### Verificaciones pendientes (no ejecutadas en esta rama independiente)
+- Integración definitiva del acceso desde `AppRoutes` y `Inicio` (pendiente de coordinación con `main` / Codex).
+- Pruebas de navegación e interacción dentro del shell integrado (`HomeShell` → `Inicio` → `Bienestar` → detalle y retorno).
+- Validación manual en dispositivo físico Android (contraste real en pantalla, **TalkBack** sobre etiquetas semánticas, escalado físico del sistema y orientación horizontal).
+- Verificación de contraste numérico específico para las variantes de color de la categoría `Movilidad` fuera de la tabla base de `DESIGN_SYSTEM.md`.

@@ -45,20 +45,12 @@ class FeaturedWellnessCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Icon(tip.category.icon, size: 16, color: accent),
-                              Text(
-                                tip.category.label,
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  color: accent,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            tip.category.label,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: accent,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           Text(tip.title, style: theme.textTheme.titleMedium),

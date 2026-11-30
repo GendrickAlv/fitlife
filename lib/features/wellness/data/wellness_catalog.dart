@@ -38,7 +38,7 @@ class WellnessCatalog {
           'Elegir agua simple aporta hidratación sin calorías añadidas y ayuda a reducir el consumo de azúcares libres.',
       keyPoints: const <String>[
         'Sustituir refrescos o bebidas energéticas reduce calorías líquidas.',
-        'Evitar la deshidratación previene fatiga, cefalea y menor claridad mental.',
+        'Evitar la deshidratación previene menor claridad mental, cambios de ánimo y sobrecalentamiento.',
         'Llevar una botella reutilizable facilita tomas repartidas durante el día.',
       ],
       guidance:
@@ -85,7 +85,7 @@ class WellnessCatalog {
         'Cualquier volumen de actividad es mejor que la inactividad total.',
       ],
       guidance:
-          'Las directrices de la OMS de 2020 indican que los adultos pueden repartir el volumen aeróbico semanal en sesiones flexibles según su disponibilidad. Caminar a paso rápido, pedalear o nadar a ritmo conversacional cuentan como intensidad moderada y aportan beneficios incluso si se empieza con bloques breves.',
+          'Las directrices de la OMS de 2020 indican que los adultos pueden repartir el volumen aeróbico semanal de forma flexible a lo largo de la semana y combinar intensidades moderada y vigorosa de manera equivalente; cualquier nivel de actividad aporta beneficios frente al sedentarismo.',
       primarySource:
           'World Health Organization 2020 guidelines on physical activity and sedentary behaviour (Bull et al., 2020, Br J Sports Med 54(24):1451-1462)',
       institution: 'Organización Mundial de la Salud (OMS)',
@@ -146,7 +146,7 @@ class WellnessCatalog {
       keyPoints: const <String>[
         'Adultos de 18 a 60 años: 7 o más horas de sueño por noche.',
         'Dormir menos de 7 h de forma habitual aumenta fatiga y riesgo cardiometabólico.',
-        'En personas mayores de 65 años suele recomendarse entre 7 y 8 horas.',
+        'Más de 9 horas puede ser adecuado en adultos jóvenes o al recuperar deuda de sueño.',
       ],
       guidance:
           'La declaración conjunta de la AASM y la Sleep Research Society concluyó que dormir menos de 7 horas de manera sostenida se asocia con peor regulación inmunitaria, metabólica, cardiovascular y atencional. Más de 9 horas puede resultar apropiado en adultos jóvenes o personas que recuperan deuda de sueño.',
@@ -157,7 +157,7 @@ class WellnessCatalog {
       sourceUrl: 'https://doi.org/10.5665/sleep.4716',
       reviewedAt: _consultationDate,
       applicability:
-          'Adultos de 18 a 60 años en condiciones habituales. Si persiste somnolencia diurna o pausas respiratorias nocturnas pese a dormir lo suficiente, consultar con un especialista.',
+          'Adultos de 18 a 60 años en condiciones habituales; para mayores de 60 años o situaciones clínicas específicas, consultar referencias por edad. Si persiste somnolencia diurna o pausas respiratorias nocturnas pese a dormir lo suficiente, consultar con un especialista.',
     ),
     WellnessTip(
       id: 'rest_sleep_hygiene',
@@ -210,7 +210,7 @@ class WellnessCatalog {
           'Dormir mal tras entrenar deteriora la respuesta fisiológica, la atención y la percepción de esfuerzo.',
       keyPoints: const <String>[
         'La restricción de sueño reduce rendimiento cognitivo y tolerancia al esfuerzo.',
-        'Finalizar sesiones muy intensas 2–3 h antes de acostarse facilita conciliar el sueño.',
+        'La privación de sueño altera la recuperación percibida y la respuesta fisiológica al ejercicio.',
         'Ninguna técnica pasiva sustituye a noches regulares de sueño reparador.',
       ],
       guidance:
@@ -235,7 +235,7 @@ class WellnessCatalog {
         'Acumular alrededor de 60 s por grupo muscular hasta notar tirantez leve.',
       ],
       guidance:
-          'El posicionamiento del ACSM (Garber et al., 2011) recomienda realizar estiramientos lentos y controlados cuando la musculatura ya está templada, respirando con normalidad y evitando rebotes bruscos. Repetir cada posición 2 a 4 veces permite completar los 60 segundos orientativos con comodidad.',
+          'El posicionamiento del ACSM (Garber et al., 2011) recomienda realizar cada estiramiento hasta el punto de sentir tirantez o leve molestia, sin forzar dolor agudo. Repetir cada posición 2 a 4 veces permite acumular alrededor de 60 segundos por ejercicio.',
       primarySource:
           'Quantity and Quality of Exercise for Developing and Maintaining Cardiorespiratory, Musculoskeletal, and Neuromotor Fitness in Apparently Healthy Adults (Garber et al., 2011, Med Sci Sports Exerc 43(7):1334-1359)',
       institution: 'American College of Sports Medicine (ACSM)',
@@ -305,7 +305,7 @@ class WellnessCatalog {
       sourceUrl: 'https://doi.org/10.1136/bmj.l4570',
       reviewedAt: _consultationDate,
       applicability:
-          'Adultos con jornadas largas de estudio o trabajo sentado. Compatible con cualquier nivel inicial de forma física.',
+          'Adultos (evidencia principal en mediana edad y mayores) con jornadas prolongadas en posición sentada. Compatible con cualquier nivel inicial de movilidad.',
     ),
     WellnessTip(
       id: 'daily_step_targets',
