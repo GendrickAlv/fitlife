@@ -6,16 +6,16 @@ El tema de Fase 03 usa roles explícitos de Material 3. `AppTheme` concentra las
 
 | Rol | Claro | Oscuro |
 |---|---|---|
-| Fondo de pantalla | `#F6F8F4` | `#121413` |
-| Superficie base | `#FFFFFF` | `#1D201E` |
-| Superficie suave | `#EFF1EF` | `#282C29` |
-| Superficie elevada | `#E4E8E4` | `#303632` |
+| Fondo de pantalla | `#F6F8F4` | `#121212` |
+| Superficie base | `#FFFFFF` | `#1E1E1E` |
+| Superficie suave | `#EFF1EF` | `#242424` |
+| Superficie elevada | `#E4E8E4` | `#2C2C2C` |
 | Texto principal | `#191C1B` | `#F2F4F1` |
 | Texto secundario | `#626966` | `#A7AFA8` |
 | Acción principal | `#205344` | `#8FBEA2` |
 | Texto sobre acción principal | `#FFFFFF` | `#15241B` |
 | Selección y texto de marca | `#E8EFE6` / `#205344` | `#28382F` / `#CAE8D5` |
-| Contorno de campo y divisor | `#737C75` / `#DCE2DB` | `#828E85` / `#3B423D` |
+| Contorno de campo y divisor | `#737C75` / `#DCE2DB` | `#828E85` / `#383838` |
 | Borde de error | `#9E2927` | `#FFB4AC` |
 | Superficie y texto de aviso | `#FCE5E1` / `#711E1C` | `#492827` / `#FFD9D4` |
 | Silueta base | `#CFD7D3` | `#45504A` |

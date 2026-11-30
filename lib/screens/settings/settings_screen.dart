@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import '../../core/routes.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/profile_provider.dart';
+import '../../services/onboarding_service.dart';
 import '../../widgets/app_snack.dart';
 import '../../widgets/fit_life_layout.dart';
 import '../../widgets/section_header.dart';
+import '../onboarding/onboarding_flow.dart';
 
 /// Pantalla de perfil y ajustes.
 class SettingsScreen extends StatefulWidget {
@@ -119,6 +121,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final themeMode = context.select<ProfileProvider, ThemeMode>(
       (p) => p.themeMode,
     );
+    OnboardingService? onboarding;
+    try {
+      onboarding = context.watch<OnboardingService>();
+    } on ProviderNotFoundException {
+      onboarding = null;
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Perfil y ajustes')),
       body: PageWidth(
@@ -244,7 +252,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                 ],
               ),
+              if (onboarding != null) ...[
+                const SectionHeader(title: 'Silueta en Inicio'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final style in SilhouetteStyle.values)
+                      ChoiceChip(
+                        label: Text(style.label),
+                        selected: onboarding.silhouetteStyle == style,
+                        onSelected: _saving
+                            ? null
+                            : (_) => onboarding!.setSilhouetteStyle(style),
+                      ),
+                  ],
+                ),
+              ],
               const SectionHeader(title: 'Aplicación'),
+              if (onboarding != null) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.tune_outlined),
+                  title: const Text('Completar perfil y bienvenida'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OnboardingFlow(isEditing: true),
+                    ),
+                  ),
+                ),
+                const Divider(),
+              ],
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.directions_walk_outlined),

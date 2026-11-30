@@ -14,6 +14,7 @@ import '../../providers/hydration_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/step_provider.dart';
 import '../../providers/weight_provider.dart';
+import '../../services/onboarding_service.dart';
 import '../../widgets/app_snack.dart';
 import '../../widgets/fit_life_layout.dart';
 import '../history/activity_form_screen.dart';
@@ -55,6 +56,14 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   DateTime get _now => (widget.clock ?? DateTime.now)();
   bool get _isToday => DateUtilsX.isSameDay(_selectedDate, _today);
+
+  SilhouetteStyle _silhouetteStyle(BuildContext context) {
+    try {
+      return context.watch<OnboardingService>().silhouetteStyle;
+    } on ProviderNotFoundException {
+      return SilhouetteStyle.neutral;
+    }
+  }
 
   @override
   void initState() {
@@ -338,6 +347,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     child: BodySilhouette(
                       metric: _metric,
                       fraction: visible.fraction,
+                      style: _silhouetteStyle(context),
                     ),
                   ),
                 ),

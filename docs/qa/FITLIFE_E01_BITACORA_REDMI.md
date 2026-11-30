@@ -42,9 +42,13 @@
 
 ---
 
-## 4. Verificaciones físicas pendientes en el Redmi (`fix/ui-accessibility`)
+## 4. Validación física posterior al commit `3bcc42a` y hallazgo P0
 
-1. Instalar el APK generado desde `fix/ui-accessibility` en el teléfono Redmi.
-2. Verificar visualmente en claro y oscuro: calendario `L M W J V S D`, márgenes de `16 dp` en Inicio, altura uniforme de selectores y contraste de días futuros.
-3. Probar cambio dinámico de tema del sistema (oscuro ↔ claro) estando en `Progreso > Actividad` con `Ver minutos y calorías por fecha` expandido.
-4. Validar lectura con **TalkBack** y escalado de texto del sistema (`100%`, `130%`, `200%`).
+- **Calendario `L M W J V S D` y miércoles `W`:** Verificados físicamente en el Redmi Note 9.
+- **Error `double`/`bool` en `Progreso > Actividad`:** No reapareció al alternar entre modo claro y oscuro.
+- **Tema en `Perfil y ajustes`:** Selector Sistema / Claro / Oscuro confirmado como existente y funcional.
+- **Incidencia P0 — pérdida de registros previos tras instalar el APK:**
+  - **Causa raíz confirmada:** La ejecución de `flutter install --debug -d 10.0.0.5:33285` ejecutó automáticamente `Uninstalling old version...` (`adb uninstall com.equipo4.fitlife`) antes de intentar la instalación, eliminando `/data/user/0/com.equipo4.fitlife` (`fitlife.db` y `SharedPreferences`). Confirmado mediante `adb shell dumpsys package com.equipo4.fitlife` (`firstInstallTime=2026-11-29 23:09:35`, `userId=10548`, `applicationId=com.equipo4.fitlife`).
+  - **Revisión de código:** `AppDatabase` (`fitlife.db` v1) y `ProfileRepository` no contienen llamadas destructivas (`deleteDatabase`, `clear`, `onUpgrade` destructivo).
+  - **Regla operativa:** No utilizar `flutter install` sobre instalaciones con datos de usuario; emplear `adb install -r` con la misma firma.
+- **Pendientes en dispositivo físico:** Cambio real de día con la app en memoria, lectura completa con **TalkBack** y validación visual de E03 cuando se autorice nueva instalación.

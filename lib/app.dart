@@ -20,7 +20,8 @@ import 'providers/profile_provider.dart';
 import 'providers/routine_provider.dart';
 import 'providers/step_provider.dart';
 import 'providers/weight_provider.dart';
-import 'screens/shell/home_shell.dart';
+import 'screens/onboarding/onboarding_gate.dart';
+import 'services/onboarding_service.dart';
 
 /// Raíz de la aplicación: providers + MaterialApp.
 class FitLifeApp extends StatelessWidget {
@@ -35,29 +36,41 @@ class FitLifeApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
+          lazy: false,
           create: (_) => RoutineProvider(RoutineRepository(db))..load(),
         ),
         ChangeNotifierProvider(
+          lazy: false,
           create: (_) => ActivityProvider(ActivityRepository(db))..load(),
         ),
         ChangeNotifierProvider(
+          lazy: false,
           create: (_) => WeightProvider(WeightRepository(db))..load(),
         ),
         ChangeNotifierProvider(
+          lazy: false,
           create: (_) => HydrationProvider(WaterRepository(db))..load(),
         ),
         ChangeNotifierProvider(
+          lazy: false,
           create: (_) => StepProvider(StepRepository(db))..load(),
         ),
         ChangeNotifierProvider(
+          lazy: false,
           create: (_) => ChallengeProvider(ChallengeRepository(db))..load(),
         ),
         ChangeNotifierProvider(
+          lazy: false,
           create: (_) =>
               ExerciseCatalogProvider(ExerciseCatalogRepository())..load(),
         ),
         ChangeNotifierProvider(
+          lazy: false,
           create: (_) => ProfileProvider(const ProfileRepository())..load(),
+        ),
+        ChangeNotifierProvider(
+          lazy: false,
+          create: (_) => OnboardingService()..load(),
         ),
       ],
       child: const _FitLifeMaterialApp(),
@@ -82,7 +95,7 @@ class _FitLifeMaterialApp extends StatelessWidget {
       locale: const Locale('es'),
       supportedLocales: const [Locale('es'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: const HomeShell(),
+      home: const OnboardingGate(),
       routes: AppRoutes.table,
     );
   }
