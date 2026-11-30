@@ -330,7 +330,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('80,0 kg'), findsOneWidget);
         expect(find.text('Medido el ${Fmt.date(older)}'), findsOneWidget);
-        await tester.tap(find.text('Volver a hoy'));
+        final returnToToday = find.text('Volver a hoy');
+        await tester.scrollUntilVisible(
+          returnToToday,
+          -200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(returnToToday);
         await tester.pumpAndSettle();
         expect(find.text('78,5 kg'), findsOneWidget);
         semantics.dispose();

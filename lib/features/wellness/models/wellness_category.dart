@@ -58,8 +58,9 @@ extension WellnessCategoryX on WellnessCategory {
       WellnessCategory.rest => colors.weight.surface,
       WellnessCategory.recovery => colors.steps.surface,
       WellnessCategory.mobility => Color(dark ? 0xFF33293A : 0xFFF1EBF5),
-      WellnessCategory.dailyActivity =>
-        Theme.of(context).colorScheme.primaryContainer,
+      WellnessCategory.dailyActivity => Theme.of(
+        context,
+      ).colorScheme.primaryContainer,
     };
   }
 }

@@ -45,34 +45,32 @@ void main() {
         expect(
           items.length,
           greaterThanOrEqualTo(2),
-          reason: 'La categoría ${category.label} debe tener al menos 2 consejos',
+          reason:
+              'La categoría ${category.label} debe tener al menos 2 consejos',
         );
       }
     });
 
-    test(
-      'cada consejo cumple RF-11 (fuente, institución, URL HTTPS, fecha y aplicabilidad)',
-      () {
-        for (final tip in WellnessCatalog.approvedTips()) {
-          expect(tip.hasApprovedSource, isTrue, reason: tip.id);
-          expect(tip.primarySource.trim(), isNotEmpty, reason: tip.id);
-          expect(tip.institution.trim(), isNotEmpty, reason: tip.id);
-          expect(tip.applicability.trim(), isNotEmpty, reason: tip.id);
-          expect(tip.keyPoints, isNotEmpty, reason: tip.id);
-          expect(tip.reviewedAt.year, greaterThanOrEqualTo(2026), reason: tip.id);
+    test('cada consejo cumple RF-11 (fuente, institución, URL HTTPS, fecha y aplicabilidad)', () {
+      for (final tip in WellnessCatalog.approvedTips()) {
+        expect(tip.hasApprovedSource, isTrue, reason: tip.id);
+        expect(tip.primarySource.trim(), isNotEmpty, reason: tip.id);
+        expect(tip.institution.trim(), isNotEmpty, reason: tip.id);
+        expect(tip.applicability.trim(), isNotEmpty, reason: tip.id);
+        expect(tip.keyPoints, isNotEmpty, reason: tip.id);
+        expect(tip.reviewedAt.year, greaterThanOrEqualTo(2026), reason: tip.id);
 
-          final uri = Uri.tryParse(tip.sourceUrl);
-          expect(uri, isNotNull, reason: tip.id);
-          expect(uri!.scheme, 'https', reason: tip.id);
-          expect(uri.host, isNotEmpty, reason: tip.id);
-          expect(
-            uri.host.contains('vertexaisearch'),
-            isFalse,
-            reason: 'No usar URLs de redirección en ${tip.id}',
-          );
-        }
-      },
-    );
+        final uri = Uri.tryParse(tip.sourceUrl);
+        expect(uri, isNotNull, reason: tip.id);
+        expect(uri!.scheme, 'https', reason: tip.id);
+        expect(uri.host, isNotEmpty, reason: tip.id);
+        expect(
+          uri.host.contains('vertexaisearch'),
+          isFalse,
+          reason: 'No usar URLs de redirección en ${tip.id}',
+        );
+      }
+    });
   });
 
   group('WellnessCatalog — exclusión de entradas sin fuente aprobada', () {

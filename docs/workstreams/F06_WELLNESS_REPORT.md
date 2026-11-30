@@ -41,7 +41,7 @@ Se desarrolló de forma independiente el módulo educativo de bienestar dentro d
 
 ---
 
-## 3. Contrato de integración futuro (pendiente de Fase de integración)
+## 3. Contrato de integración previsto en la rama independiente
 
 Para mantener intactos `app.dart`, `home_shell.dart`, `dashboard_screen.dart` y `lib/core/routes.dart` en esta rama independiente, el módulo expone su punto de entrada listo para conectar:
 
@@ -126,8 +126,16 @@ import 'package:fitlife/features/wellness/wellness.dart';
 - Suite completa del repositorio:
   - `flutter test --no-pub` → **129/129 pruebas aprobadas** (`112` existentes + `17` nuevas de bienestar).
 
-### Verificaciones pendientes (no ejecutadas en esta rama independiente)
-- Integración definitiva del acceso desde `AppRoutes` y `Inicio` (pendiente de coordinación con `main` / Codex).
-- Pruebas de navegación e interacción dentro del shell integrado (`HomeShell` → `Inicio` → `Bienestar` → detalle y retorno).
+### Verificaciones pendientes después de integrar
 - Validación manual en dispositivo físico Android (contraste real en pantalla, **TalkBack** sobre etiquetas semánticas, escalado físico del sistema y orientación horizontal).
 - Verificación de contraste numérico específico para las variantes de color de la categoría `Movilidad` fuera de la tabla base de `DESIGN_SYSTEM.md`.
+
+## 6. Integración en Hoy
+
+La integración conserva los cuatro destinos principales. **Bienestar** aparece después del resumen de Hoy. La tarjeta abre el detalle y **Ver todos** abre el catálogo. Ambas entradas usan el consejo del día local y los componentes existentes del módulo. Las 15 fichas y sus fuentes se distribuyen con la app. [Comportamiento de Hoy](../ux/HOME_INTERACTION_SPEC.md) · [Inventario de fuentes](../research/WELLNESS_SOURCES.md)
+
+Para reproducir la navegación, abre **Hoy**, desplázate al final y prueba los dos accesos. Vuelve atrás y comprueba que el consejo coincide entre la tarjeta y el catálogo. Para la validación manual, repite la secuencia con el emulador sin red en claro y oscuro, con texto ampliado y con TalkBack.
+
+- **Windows, Flutter 3.50.1 y Dart 3.14.0.** `flutter analyze` informó 0 incidencias. `flutter test` aprobó 145 pruebas en 19 archivos. Incluye 17 pruebas del módulo y dos escenarios de navegación real desde Hoy a 360 dp con texto al 130 % en claro, y a 320 dp con texto al 200 % en oscuro. Ambos verifican el consejo compartido, las etiquetas semánticas, los objetivos táctiles y el regreso a las cuatro pestañas.
+- `flutter build apk --debug` generó `build/app/outputs/flutter-apk/app-debug.apk`. La prueba de emulador registrada en la sección 4 corresponde al módulo independiente.
+- La suite volvió a comprobar el rechazo de un perfil cuando los valores leídos desde almacenamiento difieren de lo solicitado. El resultado explícito de cada escritura y la reconciliación posterior a un fallo parcial siguen pendientes en el frente B. [Informe E04-R1](E04_R1_REPORT.md#contrato-pendiente-con-el-frente-b)

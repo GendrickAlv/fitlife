@@ -424,7 +424,7 @@ La histéresis (11,5 para disparar y 10,5 para rearmar) evita contar varias vece
 
 ## 12. Pruebas
 
-E04-R1 verificó **126 casos de prueba en 17 archivos** en Windows el 30 de noviembre de 2026. Las pruebas de datos usan bases en memoria con `sqflite_common_ffi`. [Informe E04-R1](workstreams/E04_R1_REPORT.md)
+La integración E04-R1 y F06 verificó **145 casos de prueba en 19 archivos** en Windows el 30 de noviembre de 2026. Las pruebas de datos usan bases en memoria con `sqflite_common_ffi`. [Informe de integración F06](workstreams/F06_WELLNESS_REPORT.md#6-integración-en-hoy) · [Informe E04-R1](workstreams/E04_R1_REPORT.md)
 
 | Archivo | Cobertura |
 |---|---|
@@ -433,7 +433,7 @@ E04-R1 verificó **126 casos de prueba en 17 archivos** en Windows el 30 de novi
 | `repositories_test.dart` | Seed, CRUD de cada repositorio, consultas por rango, `ON DELETE SET NULL` y `upsert` de pasos |
 | `providers_test.dart` | `WeightProvider`, `HydrationProvider`, `ActivityProvider`, `StepProvider` (picos, persistencia, error de stream) y `ChallengeProvider.progressFor` |
 | `step_provider_test.dart` | Detección de pasos, guardado periódico y límites de sensor |
-| `widget_test.dart` | Navegación entre los cuatro destinos, rutas secundarias y escalado a 320/360/600 dp |
+| `widget_test.dart` | Navegación entre los cuatro destinos, acceso a catálogo y detalle de Bienestar desde Hoy, temas y escalado a 320/360/600 dp |
 | `dashboard_screen_test.dart` | Racha de días activos, saludo, calendario `L M W J V S D`, selectores a 100/130/200 %, sincronización al cambiar de día y atajo de agua |
 | `onboarding_test.dart` | Bienvenida, arranque con SQLite, recuperación de escritura, reintentos, cola, compatibilidad E03 y contraste de los tres pasos |
 | `settings_sync_test.dart` | Sincronización tras éxito o guardado parcial, lectura del perfil persistido, rechazo de almacenamiento y exclusión de escrituras de tema y perfil |
@@ -445,6 +445,8 @@ E04-R1 verificó **126 casos de prueba en 17 archivos** en Windows el 30 de novi
 | `challenges_screens_test.dart` | Pantalla de desafíos (vacía y con datos) y validación del formulario |
 | `sensors_settings_test.dart` | Pantalla de pasos con acelerómetro simulado y sin él (modo manual); validación y guardado de ajustes |
 | `stats_screen_test.dart` | Etiquetado de ejes, agrupación por categoría, cambio dinámico de tema y las tres pestañas de Progreso |
+| `wellness/wellness_catalog_test.dart` | Catálogo local, metadatos de fuentes, filtros y rotación diaria |
+| `wellness/wellness_screens_test.dart` | Catálogo y detalle, exclusión de entradas, copia de fuente, temas y escalado de texto |
 
 ## 13. Calidad
 

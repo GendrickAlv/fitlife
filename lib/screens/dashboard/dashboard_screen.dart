@@ -8,6 +8,7 @@ import '../../core/routes.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/water_entry.dart';
+import '../../features/wellness/wellness.dart';
 import '../../providers/activity_provider.dart';
 import '../../providers/challenge_provider.dart';
 import '../../providers/hydration_provider.dart';
@@ -17,6 +18,7 @@ import '../../providers/weight_provider.dart';
 import '../../services/onboarding_service.dart';
 import '../../widgets/app_snack.dart';
 import '../../widgets/fit_life_layout.dart';
+import '../../widgets/section_header.dart';
 import '../history/activity_form_screen.dart';
 import '../hydration/water_form_sheet.dart';
 import '../routines/routines_screen.dart';
@@ -276,6 +278,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         ? const DashboardReading('Sin datos disponibles')
         : reading;
     final theme = Theme.of(context);
+    final wellnessTip = WellnessCatalog.featuredTipForDate(clock: _today);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -398,6 +401,19 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ),
                 const SizedBox(height: 24),
                 DashboardJournal(date: _selectedDate),
+                if (wellnessTip != null) ...[
+                  SectionHeader(
+                    title: 'Bienestar',
+                    actionLabel: 'Ver todos',
+                    onAction: () =>
+                        _open(WellnessCatalogScreen(currentDate: _today)),
+                  ),
+                  FeaturedWellnessCard(
+                    tip: wellnessTip,
+                    onTap: () =>
+                        _open(WellnessTipDetailScreen(tip: wellnessTip)),
+                  ),
+                ],
               ],
             ),
           ),

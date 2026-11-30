@@ -26,6 +26,7 @@ Las capturas anteriores se conservan en su carpeta original. [Evidencia de Fase 
 ## Funcionalidades
 
 - **Hoy** muestra una semana seleccionable (`L M W J V S D`) y las cifras de hidratación, peso, pasos y entrenamiento, con silueta personalizable y accesos para registrar datos.
+- **Bienestar** ofrece un consejo destacado al final de Hoy y un catálogo de 15 fichas educativas disponibles sin conexión. Cada ficha incluye su fuente y su ámbito de aplicación.
 - **Arranque y bienvenida local**. Pantalla de arranque nativa en Android, detección de usuarios previos y configuración opcional de nombre, altura, enfoque semanal, silueta y apariencia. El flujo se puede abrir de nuevo desde **Perfil y ajustes**.
 - **Registro de rutinas**: crear, ver, editar y eliminar rutinas con lista de ejercicios (series, repeticiones, peso y descanso), categoría, dificultad, favoritas, búsqueda y filtros. Se incluyen 4 rutinas de ejemplo.
 - **Historial de actividades**: registrar entrenamientos (también a partir de una rutina), filtrar por periodo y categoría, editar y eliminar con *Deshacer*.

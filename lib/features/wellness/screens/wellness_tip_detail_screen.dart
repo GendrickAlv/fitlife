@@ -33,8 +33,7 @@ class WellnessTipDetailScreen extends StatelessWidget {
           child: EmptyState(
             icon: Icons.verified_user_outlined,
             title: 'Contenido no disponible',
-            message:
-                'Este consejo no cuenta con una fuente científica aprobada completa.',
+            message: 'Este consejo no cuenta con una fuente científica aprobada completa.',
           ),
         ),
       );

@@ -1,6 +1,7 @@
 import 'package:fitlife/app.dart';
 import 'package:fitlife/data/database/app_database.dart';
 import 'package:fitlife/data/repositories/profile_repository.dart';
+import 'package:fitlife/features/wellness/wellness.dart';
 import 'package:fitlife/screens/challenges/challenge_form_screen.dart';
 import 'package:fitlife/screens/challenges/challenges_screen.dart';
 import 'package:fitlife/screens/dashboard/dashboard_screen.dart';
@@ -64,6 +65,94 @@ void main() {
     sqfliteFfiInit();
     await initializeDateFormatting('es');
   });
+
+  for (final (brightness, width, scale) in [
+    (Brightness.light, 360.0, 1.3),
+    (Brightness.dark, 320.0, 2.0),
+  ]) {
+    testWidgets(
+      'Hoy abre Bienestar y el consejo destacado en ${brightness.name}',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final semantics = tester.ensureSemantics();
+        try {
+          await openApp(tester, theme: brightness.name);
+
+          final home = find.byType(DashboardScreen);
+          final homeScroll = find
+              .descendant(of: home, matching: find.byType(Scrollable))
+              .first;
+          final featured = find.byType(FeaturedWellnessCard);
+          final catalogAction = find.widgetWithText(TextButton, 'Ver todos');
+          await tester.scrollUntilVisible(
+            catalogAction,
+            250,
+            scrollable: homeScroll,
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.getSize(catalogAction).height,
+            greaterThanOrEqualTo(48),
+          );
+          expect(tester.getSemantics(catalogAction).label, 'Ver todos');
+          final dailyTip = WellnessCatalog.featuredTipForDate()!;
+          await tapAndSettle(tester, catalogAction);
+          final catalog = find.byType(WellnessCatalogScreen);
+          final catalogCard = find.descendant(of: catalog, matching: featured);
+          expect(
+            tester.widget<FeaturedWellnessCard>(catalogCard).tip.id,
+            dailyTip.id,
+          );
+          expect(Theme.of(tester.element(catalog)).brightness, brightness);
+          await back(tester);
+
+          await tester.scrollUntilVisible(
+            featured,
+            250,
+            scrollable: homeScroll,
+          );
+          await tester.pumpAndSettle();
+          final homeCard = tester.widget<FeaturedWellnessCard>(featured);
+          expect(homeCard.tip.id, dailyTip.id);
+          expect(Theme.of(tester.element(featured)).brightness, brightness);
+          final cardAction = find.descendant(
+            of: featured,
+            matching: find.byType(InkWell),
+          );
+          expect(tester.getSize(cardAction).height, greaterThanOrEqualTo(48));
+          expect(
+            tester.getSemantics(cardAction).label,
+            contains(dailyTip.title),
+          );
+
+          final cardTitle = find.descendant(
+            of: featured,
+            matching: find.text(dailyTip.title),
+          );
+          await tester.ensureVisible(cardTitle);
+          await tester.pumpAndSettle();
+          await tapAndSettle(tester, cardTitle.hitTestable());
+          final detail = find.byType(WellnessTipDetailScreen);
+          expect(
+            tester.widget<WellnessTipDetailScreen>(detail).tip.id,
+            dailyTip.id,
+          );
+          expect(find.text(dailyTip.title), findsOneWidget);
+          expect(Theme.of(tester.element(detail)).brightness, brightness);
+          await back(tester);
+
+          expect(find.byType(DashboardScreen), findsOneWidget);
+          expect(find.byType(NavigationDestination), findsNWidgets(4));
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+  }
 
   testWidgets('cuatro destinos, rutas secundarias y retorno con filtros', (
     tester,

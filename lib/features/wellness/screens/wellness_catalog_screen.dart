@@ -43,7 +43,9 @@ class _WellnessCatalogScreenState extends State<WellnessCatalogScreen> {
 
   void _openDetail(WellnessTip tip) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => WellnessTipDetailScreen(tip: tip)),
+      MaterialPageRoute<void>(
+        builder: (_) => WellnessTipDetailScreen(tip: tip),
+      ),
     );
   }
 
@@ -68,8 +70,7 @@ class _WellnessCatalogScreenState extends State<WellnessCatalogScreen> {
               child: EmptyState(
                 icon: Icons.menu_book_outlined,
                 title: 'Sin consejos aprobados',
-                message:
-                    'No hay contenido educativo con fuente científica verificada disponible.',
+                message: 'No hay contenido educativo con fuente científica verificada disponible.',
               ),
             )
           : SingleChildScrollView(
@@ -118,8 +119,10 @@ class _WellnessCatalogScreenState extends State<WellnessCatalogScreen> {
                       builder: (context, constraints) {
                         final compactChips =
                             MediaQuery.textScalerOf(context).scale(14) > 20;
-                        final maxLabelWidth =
-                            (constraints.maxWidth - 48).clamp(120.0, 600.0);
+                        final maxLabelWidth = (constraints.maxWidth - 48).clamp(
+                          120.0,
+                          600.0,
+                        );
                         return Wrap(
                           spacing: 8,
                           runSpacing: 8,
