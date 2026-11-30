@@ -65,3 +65,16 @@
   - Selección de las tres siluetas y aplicación correcta en `Hoy`.
   - Persistencia de preferencias al reiniciar.
   - Modo oscuro más neutro, identidad visual satisfactoria y ausencia de errores durante los cambios de tema.
+
+---
+
+## 6. Matriz física de accesibilidad (E04c — estado actual)
+
+| Caso | Descripción | Estado en Redmi / Emulador |
+|---|---|---|
+| A01 · Escalado físico | `320/360 dp`, texto `100% / 130% / 200%`, claro y oscuro | Automatizado en widget tests; **pendiente físico** |
+| A02 · Contraste | Texto normal `>= 4,5:1` y grande `>= 3:1` | Calculado en tokens y validado con `textContrastGuideline` en onboarding; **pendiente revisión bajo brillo real** |
+| A03 · Tacto | Objetivos `>= 48×48 dp` | Validado con `androidTapTargetGuideline` en Hoy y onboarding |
+| A04 · TalkBack | Recorrido completo (`L M W J V S D`, selectores, onboarding, Ajustes, gráficas) | **Pendiente TalkBack real** en Redmi |
+| A05 · Teclado e IME | Formulario Ajustes y onboarding con teclado visible | **Pendiente IME físico** |
+| E04 · Cambio de día y primera instalación | Cambio real de medianoche en memoria e instalación limpia en entorno aislado | **Pendiente** (no usar teléfono con datos para instalación limpia) |

@@ -24,8 +24,8 @@ class OnboardingScaffold extends StatelessWidget {
         ? const Color(0xFF23382F)
         : const Color(0xFF2B6856);
     final shapeSecondary = dark
-        ? const Color(0xFF2E493D)
-        : const Color(0xFF397D68);
+        ? const Color(0xFF284035)
+        : const Color(0xFF2B6754);
     return Scaffold(
       backgroundColor: headerBg,
       body: Column(

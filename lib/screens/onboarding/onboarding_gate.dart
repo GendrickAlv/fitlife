@@ -20,33 +20,76 @@ class OnboardingGate extends StatefulWidget {
 }
 
 class _OnboardingGateState extends State<OnboardingGate> {
-  bool _recordsCheckTriggered = false;
+  bool _resolutionScheduled = false;
   bool _bypassOnError = false;
 
   Future<void> _retryLoad() async {
     if (!mounted) return;
     final profile = context.read<ProfileProvider>();
+    final activities = context.read<ActivityProvider>();
+    final water = context.read<HydrationProvider>();
+    final weight = context.read<WeightProvider>();
     final onboarding = context.read<OnboardingService>();
-    if (profile.error != null) {
-      await profile.load();
-    }
+
+    await Future.wait([
+      if (profile.error != null) profile.load(),
+      if (activities.error != null) activities.load(),
+      if (water.error != null) water.load(),
+      if (weight.error != null) weight.load(),
+    ]);
     if (!mounted) return;
-    await onboarding.load();
+    await _resolveRecords();
+    if (!mounted) return;
+    if (!onboarding.initialized && onboarding.error != null) {
+      await onboarding.load(
+        hasExistingRecords: _hasRecords(activities, water, weight),
+        hasRecordErrors: _hasRecordErrors(activities, water, weight),
+        recordsLoaded: _recordsFinished(activities, water, weight),
+      );
+    }
   }
 
-  Future<void> _recheckWithRecords() async {
+  bool _hasRecords(
+    ActivityProvider activities,
+    HydrationProvider water,
+    WeightProvider weight,
+  ) =>
+      activities.activities.isNotEmpty ||
+      water.entries.isNotEmpty ||
+      weight.entries.isNotEmpty;
+
+  bool _hasRecordErrors(
+    ActivityProvider activities,
+    HydrationProvider water,
+    WeightProvider weight,
+  ) => activities.error != null || water.error != null || weight.error != null;
+
+  bool _recordsFinished(
+    ActivityProvider activities,
+    HydrationProvider water,
+    WeightProvider weight,
+  ) => !activities.isLoading && !water.isLoading && !weight.isLoading;
+
+  Future<void> _resolveRecords() async {
+    _resolutionScheduled = false;
     if (!mounted) return;
     final activities = context.read<ActivityProvider>();
     final water = context.read<HydrationProvider>();
     final weight = context.read<WeightProvider>();
     final onboarding = context.read<OnboardingService>();
-    final hasRecords =
-        activities.activities.isNotEmpty ||
-        water.entries.isNotEmpty ||
-        weight.entries.isNotEmpty;
-    if (hasRecords) {
-      await onboarding.load(hasExistingRecords: true);
-    }
+
+    if (!onboarding.awaitingRecords) return;
+
+    final hasRecords = _hasRecords(activities, water, weight);
+    final finished = _recordsFinished(activities, water, weight);
+    if (!hasRecords && !finished) return;
+
+    await onboarding.resolveRecords(
+      hasExistingRecords: hasRecords,
+      hasRecordErrors:
+          !hasRecords && _hasRecordErrors(activities, water, weight),
+      recordsLoaded: finished,
+    );
   }
 
   @override
@@ -61,21 +104,15 @@ class _OnboardingGateState extends State<OnboardingGate> {
       return const HomeShell();
     }
 
-    final recordsReady =
-        !activities.isLoading && !water.isLoading && !weight.isLoading;
+    final hasRecords = _hasRecords(activities, water, weight);
+    final recordsFinished = _recordsFinished(activities, water, weight);
 
-    if (onboarding.initialized &&
-        onboarding.shouldShowOnboarding &&
-        !_recordsCheckTriggered &&
-        recordsReady) {
-      _recordsCheckTriggered = true;
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _recheckWithRecords(),
-      );
-    }
-
-    if (!onboarding.initialized && onboarding.error == null) {
-      return const _LaunchSplashView();
+    if (onboarding.awaitingRecords &&
+        !onboarding.isLoading &&
+        (hasRecords || recordsFinished) &&
+        !_resolutionScheduled) {
+      _resolutionScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _resolveRecords());
     }
 
     final error = onboarding.error ?? profile.error;
@@ -113,6 +150,11 @@ class _OnboardingGateState extends State<OnboardingGate> {
           ),
         ),
       );
+    }
+
+    if (!onboarding.initialized ||
+        (onboarding.shouldShowOnboarding && profile.isLoading)) {
+      return const _LaunchSplashView();
     }
 
     if (onboarding.shouldShowOnboarding) {

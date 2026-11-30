@@ -30,6 +30,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   late Set<OnboardingGoal> _goals;
   late SilhouetteStyle _silhouette;
   bool _saving = false;
+  bool _changingTheme = false;
   String? _saveError;
 
   @override
@@ -73,14 +74,14 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         _step--;
       });
     } else if (widget.isEditing) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(false);
     }
   }
 
   Future<void> _skip() async {
     if (_saving) return;
     if (widget.isEditing) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(false);
       return;
     }
     setState(() {
@@ -102,16 +103,20 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   }
 
   Future<void> _changeTheme(ThemeMode mode) async {
-    if (_saving) return;
+    if (_saving || _changingTheme) return;
     final provider = context.read<ProfileProvider>();
     if (provider.themeMode == mode) return;
+    setState(() => _changingTheme = true);
     await provider.update(provider.profile.copyWith(themeMode: mode));
     if (!mounted) return;
-    if (provider.error != null) {
-      setState(() => _saveError = provider.error);
-    } else if (_saveError != null) {
-      setState(() => _saveError = null);
-    }
+    setState(() {
+      _changingTheme = false;
+      if (provider.error != null) {
+        _saveError = provider.error;
+      } else {
+        _saveError = null;
+      }
+    });
   }
 
   Future<void> _finish() async {
@@ -164,7 +169,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     }
     setState(() => _saving = false);
     if (widget.isEditing && Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     }
   }
 
@@ -410,7 +415,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
               ChoiceChip(
                 label: Text(label),
                 selected: themeMode == mode,
-                onSelected: _saving ? null : (_) => _changeTheme(mode),
+                onSelected: (_saving || _changingTheme)
+                    ? null
+                    : (_) => _changeTheme(mode),
               ),
           ],
         ),
