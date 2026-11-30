@@ -4,7 +4,50 @@ Rama `fix/training-media-quality`. El trabajo del frente D partió de `ef8c9220a
 
 La hoja de ruta utilizada fue el adjunto `FITLIFE_ROADMAP (1).md`. La incorporación de la hoja de ruta al repositorio y su enlace desde `AGENTS.md` corresponden al frente E. Los cambios propios de esta rama se limitan a los archivos del frente D.
 
-## Reproducción y biblioteca
+## Lote D-QA · 30 de noviembre de 2026
+
+El lote partió de `6149bec0fb527db01bb85ce13d24a355fe62a9d1`. Tras consultar `origin`, la rama incluía `main` remoto (`fcf9c236a3ddb4e01d2f30899c483c4ef7f253b6`) y estaba cuatro commits por delante. Las correcciones, pruebas y resultados quedaron en commits locales por alcance.
+
+### D1 · Inventario y cobertura
+
+- Correspondencia exacta entre 136 IDs únicos, 136 entradas de manifiesto, 136 MP4 y 136 JPG declarados como recursos locales. Los MP4 suman 14 102 052 bytes y los JPG 814 803 bytes. Las 16 plantillas apuntan a fichas existentes. Hay 76 ejercicios por repeticiones, 56 por duración y 4 por distancia. Las referencias de las fichas apuntan a las 38 entradas del registro de fuentes. El validador comprobó los rangos de prescripción según el tipo de seguimiento.
+- En 15 ejercicios se compararon 12 fotogramas por versión examinada, del estado inicial al retorno. Se cotejaron con las instrucciones, los errores frecuentes, los músculos nombrados, la faceta de equipo, los apoyos, el recorrido y la fuente correspondiente. Se reprodujeron los 15 clips actuales de principio a fin a velocidad normal en Chrome desde archivos locales. Los 121 restantes conservan las observaciones del lote anterior y siguen pendientes de revisión focalizada. Las 136 fichas mantienen `draft` y los 136 medios `pending_review`. [Matriz por ID](D_LIBRARY_REVIEW.csv)
+- Se volvieron a consultar las referencias específicas del jalón, press de banca y peso muerto rumano con mancuernas. En el jalón, la referencia describe el apoyo por encima del muslo y el descenso al pecho. El burpee adaptado de ACE respalda el paso de salida y la elevación de talones, mientras que el regreso pie a pie se tomó de la variante de la ficha. Las referencias generales del remo y la bicicleta respaldan la clasificación. El agarre del press y el ajuste del asiento de bicicleta quedan señalados para otro lote. [Jalón en ACE](https://www.acefitness.org/resources/everyone/exercise-library/158/seated-lat-pulldown/) · [Press de banca en ACE](https://www.acefitness.org/resources/everyone/exercise-library/5/chest-press/) · [Peso muerto rumano en NASM](https://www.nasm.org/resource-center/exercise-library/dumbbell-romanian-deadlift) · [Burpee adaptado en ACE](https://www.acefitness.org/resources/everyone/blog/7855/a-guide-to-at-home-workouts-for-beginners/)
+
+### D2 · Correcciones verificadas
+
+| ID | Reproducción en la base | Corrección comprobada en los fotogramas |
+|---|---|---|
+| `strength_lat_pulldown` | La almohadilla quedaba adelantada respecto al muslo. La barra se detenía alta. | La almohadilla cubre el muslo y la barra llega más cerca de la parte alta del pecho. |
+| `hiit_burpee` | Ambos apoyos de rodilla seguían presentes durante la fase que la ficha describe como plancha. | Manos y puntas de los pies sostienen la plancha alta. La salida termina en salto. |
+| `hiit_step_back_burpee` | La fase baja apoyaba las rodillas y la variante mostraba poco contraste entre los pasos. | Hay un apoyo sostenido de manos, un paso por pie, plancha alta y elevación de talones. |
+
+La revisión del primer render de los burpees reveló que la rodilla podía cruzar visualmente la esterilla durante la transición y que la puntera se hundía al girar el pie. Se ajustaron la altura de la cadera y la trayectoria de cada pie, y se volvieron a exportar solo los dos burpees. La revisión numérica de 100 muestras por variante confirmó que cada muñeca se mantiene en `y=422` durante el tramo de apoyo con el rig a escala de diseño. Se regeneraron tres MP4 y sus pósteres en total. [Antes y después, 12 fotogramas por versión](../screenshots/training_library/13_frente_dqa_demostraciones.jpg)
+
+### D3 · Biblioteca, reproductor y accesibilidad
+
+En Fuerza, al seleccionar **Pecho** y buscar «ejercicio inexistente» se reproducían dos acciones **Limpiar filtros** en el mismo estado vacío. La prueba falló con dos coincidencias. El estado vacío ofrece ahora una sola acción, que borra la consulta y los filtros activos y vuelve a mostrar el total de Fuerza.
+
+Se probaron la búsqueda con alias y tildes, las facetas combinadas, la vuelta de la ficha con filtros conservados, las plantillas y la persistencia de favoritos de **Mis rutinas**. Se ejecutaron doce combinaciones de diseño en biblioteca, ficha y selección múltiple, con 320 y 360 dp, textos al 100, 130 y 200 % y ambos temas. Una prueba comprueba que el botón de vídeo mide al menos 48 × 48 dp y tiene un área semántica separada de la ilustración. El adaptador de prueba cubre inicio explícito con reducción de movimiento, pausa y retorno, error y póster, salida durante la carga y 20 aperturas reales de ruta alternando dos fichas. Se liberaron los 20 controladores de prueba. El reproductor existente pasó esos escenarios.
+
+### Verificación de esta entrega
+
+| Comando | Resultado |
+|---|---|
+| `npm ci --no-audit --no-fund` desde `media/hyperframes` | 78 paquetes instalados desde el lock existente. Node 24.13.0 y HyperFrames 0.9.107. |
+| `node media/hyperframes/scripts/build.mjs --validate` | 136/136 composiciones dentro de las tolerancias del rig y sin discontinuidad en el bucle. |
+| `node media/hyperframes/scripts/build.mjs --check --render --only strength_lat_pulldown,hiit_burpee,hiit_step_back_burpee --jobs 2 --workers 1` | Comprobación y render de 3 IDs. Tras ajustar el contacto se repitió con `--only hiit_burpee,hiit_step_back_burpee`. |
+| `node media/hyperframes/scripts/build.mjs --verify` | 136 MP4 distintos decodificados de inicio a fin. Perfil H.264 Constrained Baseline 3.1, 512 × 512, 30 fps, `yuv420p`, sin cuadros B ni audio. |
+| `dart format` sobre los tres Dart editados y `flutter analyze --no-pub` | Formato comprobado. Análisis sin incidencias. Flutter 3.50.1 y Dart 3.14.0. |
+| `flutter test --no-pub test/training_library_test.dart test/exercise_demo_test.dart` | 42 pruebas aprobadas. |
+| `flutter test --no-pub --concurrency=2 --reporter expanded` | 132 pruebas aprobadas. |
+| `flutter build apk --debug --no-pub` | APK de depuración para `armeabi-v7a`, `arm64-v8a` y `x86_64`. Se cotejaron por SHA-256 los 275 recursos de biblioteca empaquetados (3 JSON, 136 MP4 y 136 JPG) con los del repositorio. SHA-256 del APK `001cb8cc89f158e4a321d2c4a2531851fdaeb458c2fdddbae76b2476e50e19d4`. |
+
+ADB no detectó dispositivos. Quedan pendientes el recorrido en Android físico, modo avión, TalkBack y la revisión humana de técnica. Chrome y los widgets sirvieron para comprobar software y archivos locales. Se validaron las poses ilustradas dentro del rig 2D y la entrega conserva su estado abierto.
+
+**Contrato con A y coordinación con E.** Los IDs canónicos y el formato de prescripción conservan el contrato documentado. La ficha permite la demostración bajo demanda y puede mostrar instrucciones y músculos si falla la reproducción. El catálogo permanece separado de los datos de la rutina. Los resultados y pendientes de revisión se concentran en este informe y en la matriz. [Contrato de la biblioteca](../TRAINING_LIBRARY.md) · [Contrato compartido](../CONTRACT.md)
+
+## Reproducción y biblioteca · lote anterior
 
 - La interacción original iniciaba el video cuando terminaba la carga después de pasar la aplicación a segundo plano. Una prueba con un evento de inicialización retrasado reprodujo la llamada a `play` en ese estado. El reproductor ahora cancela ese inicio al perder visibilidad, pausa durante cambios de ruta o de ciclo de vida y espera una acción para reanudar.
 - El controlador se libera incluso al salir durante la carga. El temporizador de ocho segundos se cancela al terminar o abandonar la carga. Un error de decodificación durante la reproducción recupera el póster y anuncia el estado. El control de reproducción expone una acción semántica y su etiqueta de estado.
@@ -40,9 +83,9 @@ Las muestras y las comprobaciones de geometría y códec sirven para detectar pr
 
 El alcance de dispositivo se limita al Pixel 10 Pro virtual. Quedan pendientes la comprobación en teléfono físico y el recorrido completo con TalkBack. Los casos de error y arranque con inicialización retrasada se ejercitaron con un adaptador de prueba del reproductor.
 
-## Matriz por ID
+## Matriz histórica por ID · revisión 6149bec
 
-El hash identifica los bytes de cada MP4 en esta revisión. Para obtener el SHA-256 completo, ejecutar `Get-FileHash -Algorithm SHA256 -LiteralPath assets/exercises/videos/<id>.mp4`. Los 136 clips usan la versión de codificación `avc-baseline-512-v1`.
+Cada hash identifica los bytes del MP4 antes de D-QA. Para los hashes de los archivos actuales, consulta la [matriz D-QA](D_LIBRARY_REVIEW.csv). Para obtener el SHA-256 completo, ejecutar `Get-FileHash -Algorithm SHA256 -LiteralPath assets/exercises/videos/<id>.mp4`. Los 136 clips usan la versión de codificación `avc-baseline-512-v1`.
 
 Los MP4 suman **14,090,129 bytes** y los pósteres **814,652 bytes**.
 
