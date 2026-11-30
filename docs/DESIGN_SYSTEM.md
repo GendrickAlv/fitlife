@@ -32,7 +32,7 @@ Los días con actividad usan verde bosque con números blancos en ambos temas. E
 ## Tipografía y componentes
 
 - Material 3 aporta la familia base. El render de Android usa Roboto y el sistema resuelve las fuentes de cada plataforma. Las cifras destacadas a 36 sp activan dígitos tabulares. La jerarquía usa 28/24 sp para encabezados, 20/16 sp para títulos y 16/14/13 sp para texto. Los encabezados usan peso 700 y los títulos de fila, 600.
-- Los márgenes usuales son 16 dp y Hoy usa 12 dp a cada lado para el calendario. Las separaciones habituales son 8, 12, 16 y 24 dp. Los radios de campos, botones, tarjetas y selector son 12 dp. Las superficies usan relleno plano y divisores finos.
+- Los márgenes usuales son 16 dp en toda la aplicación, incluido Hoy. Las separaciones habituales son 8, 12, 16 y 24 dp. Los radios de campos, botones, tarjetas y selector son 12 dp. Las superficies usan relleno plano y divisores finos.
 - Los botones estándar reservan 48 dp de área táctil. El selector de Hoy usa celdas de al menos 48 × 60 dp. El calendario permite desplazamiento horizontal si siete celdas de 48 dp exceden el ancho. Los campos en pares pasan a columna con texto ampliado. Las áreas de lectura se acotan a 640 dp y Hoy a 560 dp.
 - La barra conserva icono y etiqueta. Los filtros señalan su selección con texto o marca de Material además del color. Los avisos de datos separan carga, ausencia de registros y fallo, con una acción de recarga cuando aplica. Las series en gráficas tienen fecha y valor accesibles mediante listas o leyendas.
 - Los cambios de selector y silueta duran 210 y 220 ms. La preferencia de movimiento reducido aplica los estados finales de inmediato en Hoy.

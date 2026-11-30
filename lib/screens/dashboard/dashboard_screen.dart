@@ -29,8 +29,14 @@ import 'week_strip.dart';
 
 /// Resumen diario. Consultar una fecha o métrica no escribe datos.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, this.onOpenTraining, this.clock});
+  const DashboardScreen({
+    super.key,
+    this.isActive = true,
+    this.onOpenTraining,
+    this.clock,
+  });
 
+  final bool isActive;
   final VoidCallback? onOpenTraining;
   final DateTime Function()? clock;
 
@@ -64,6 +70,15 @@ class _DashboardScreenState extends State<DashboardScreen>
     WidgetsBinding.instance.removeObserver(this);
     _midnight?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant DashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _syncToday();
+      _scheduleMidnight();
+    }
   }
 
   @override
@@ -175,6 +190,11 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (DateUtilsX.startOfDay(_now) != _today) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncToday();
+      });
+    }
     final activities = context.watch<ActivityProvider>();
     final water = context.watch<HydrationProvider>();
     final weight = context.watch<WeightProvider>();
@@ -256,7 +276,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 Row(
                   children: [

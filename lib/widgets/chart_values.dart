@@ -18,6 +18,7 @@ class ChartValues extends StatelessWidget {
     if (values.isEmpty) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
     return ExpansionTile(
+      key: PageStorageKey<String>('chart-values-$label'),
       title: Text(label),
       tilePadding: EdgeInsets.zero,
       childrenPadding: const EdgeInsets.only(bottom: 8),

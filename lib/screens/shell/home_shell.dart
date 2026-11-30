@@ -16,19 +16,23 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  late final _pages = <Widget>[
-    DashboardScreen(onOpenTraining: () => _select(1)),
-    const RoutinesScreen(),
-    const HistoryScreen(),
-    const StatsScreen(),
-  ];
-
   void _select(int index) => setState(() => _index = index);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          DashboardScreen(
+            isActive: _index == 0,
+            onOpenTraining: () => _select(1),
+          ),
+          const RoutinesScreen(),
+          const HistoryScreen(),
+          const StatsScreen(),
+        ],
+      ),
       bottomNavigationBar: DecoratedBox(
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(

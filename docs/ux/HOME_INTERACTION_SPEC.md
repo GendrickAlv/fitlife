@@ -4,7 +4,7 @@ Hoy abre en la fecha local y selecciona Hidratación. Conserva la fecha, el modo
 
 ## Calendario y registro
 
-- La semana de la fecha elegida se genera de lunes a domingo con las iniciales L M M J V S D y los números reales. El control anuncia la fecha completa, el estado de actividad y la selección. Una o más sesiones vuelven verde el día. El borde permanece ligado a la selección y el subrayado a hoy.
+- La semana de la fecha elegida se genera de lunes a domingo con las iniciales L M W J V S D y los números reales. El control anuncia la fecha completa en español, el estado de actividad y la selección. Una o más sesiones vuelven verde el día. El borde permanece ligado a la selección y el subrayado a hoy.
 - Se puede tocar una fecha de la semana o elegir una fecha desde 2000 hasta hoy en el calendario. Los días futuros quedan deshabilitados. Volver a hoy conserva el modo. Al cruzar la medianoche o reanudar la app, el panel ajusta la definición de hoy y conserva cualquier fecha histórica válida.
 - Consultar días o modos ejercita lecturas locales. Los formularios de peso, actividad y agua heredan la fecha seleccionada y permiten revisarla antes de guardar. Si se consulta un día anterior, el atajo de agua ofrece una toma con fecha explícita. El botón del sensor se etiqueta Ver sensor de hoy.
 

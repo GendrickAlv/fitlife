@@ -64,7 +64,7 @@ class WeekStrip extends StatelessWidget {
                       width: cellWidth,
                       child: _WeekDay(
                         date: date,
-                        initial: 'LMMJVSD'[index],
+                        initial: 'LMWJVSD'[index],
                         activity: activeDays.contains(DateUtilsX.dayKey(date)),
                         today: DateUtilsX.isSameDay(today, date),
                         selected: DateUtilsX.isSameDay(selected, date),
@@ -143,11 +143,13 @@ class _WeekDay extends StatelessWidget {
                   color: activity && !disabled
                       ? AppColors.brandForest
                       : disabled
-                      ? scheme.surface.withValues(alpha: 0.48)
+                      ? scheme.surface
                       : scheme.surfaceContainerLow,
                   borderRadius: radius,
                   border: selected
                       ? Border.all(color: scheme.onSurface, width: 2)
+                      : disabled
+                      ? Border.all(color: scheme.outlineVariant)
                       : null,
                 ),
                 child: Padding(

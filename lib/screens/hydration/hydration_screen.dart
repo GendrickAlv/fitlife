@@ -125,7 +125,7 @@ class _HydrationScreenState extends State<HydrationScreen> {
             ),
           )
         else if (loading)
-          const Center(child: CircularProgressIndicator()),
+          const LoadingNotice(label: 'Cargando hidratación'),
         if (canShowTotals)
           Card(
             color: water.surface,
