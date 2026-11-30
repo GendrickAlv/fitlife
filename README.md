@@ -25,7 +25,8 @@ Las capturas anteriores se conservan en su carpeta original. [Evidencia de Fase 
 
 ## Funcionalidades
 
-- **Hoy** muestra una semana seleccionable y las cifras de hidratación, peso, pasos y entrenamiento, con accesos para registrar datos.
+- **Hoy** muestra una semana seleccionable (`L M W J V S D`) y las cifras de hidratación, peso, pasos y entrenamiento, con silueta personalizable y accesos para registrar datos.
+- **Arranque y bienvenida local**: splash nativo con el símbolo oficial, detección no destructiva de usuarios previos y flujo opcional de 3 pasos (nombre/altura opcionales, enfoque semanal, silueta y apariencia).
 - **Registro de rutinas**: crear, ver, editar y eliminar rutinas con lista de ejercicios (series, repeticiones, peso y descanso), categoría, dificultad, favoritas, búsqueda y filtros. Se incluyen 4 rutinas de ejemplo.
 - **Historial de actividades**: registrar entrenamientos (también a partir de una rutina), filtrar por periodo y categoría, editar y eliminar con *Deshacer*.
 - **Seguimiento de peso**: registros con fecha y nota, variación, IMC y gráfico de evolución.
@@ -88,14 +89,16 @@ fitlife/
 │   │   └── repositories/         # un repositorio por tabla + profile (SharedPreferences)
 │   ├── providers/                # routine, activity, weight, hydration, challenge, step, profile
 │   ├── screens/
-│   │   ├── shell/                # HomeShell (NavigationBar)
+│   │   ├── shell/                # HomeShell (NavigationBar de 4 destinos)
+│   │   ├── onboarding/           # OnboardingGate, OnboardingFlow, OnboardingScaffold
 │   │   ├── dashboard/            # Hoy
-│   │   ├── routines/             # lista, detalle, formulario, hoja de ejercicio
+│   │   ├── routines/             # lista, detalle, formulario, biblioteca y exploración
 │   │   ├── history/              # historial y formulario de actividad
 │   │   ├── stats/                # Progreso (pestañas y gráficos)
 │   │   ├── weight/  hydration/  challenges/  sensors/  settings/
-│   └── widgets/                  # EmptyState, StatCard, SectionHeader, ConfirmDialog,
-│                                 # ProgressRing, AppSnack
+│   ├── services/                 # OnboardingService (preferencias UI locales)
+│   └── widgets/                  # EmptyState, LoadingNotice, LoadNotice, SectionHeader,
+│                                 # ConfirmDialog, ChartValues, AppSnack
 ├── test/                         # Pruebas unitarias, de repositorios y de widgets
 ├── docs/                         # Documentación, manual, presentación y capturas
 ├── web/                          # index.html, sqlite3.wasm, sqflite_sw.js

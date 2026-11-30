@@ -40,8 +40,8 @@ Distribución sugerida: 12 diapositivas, ~12 minutos más 3 de preguntas. Cada i
 - **Gráficos** con `fl_chart`: barras, líneas y circular.
 
 ### 8. Calidad y pruebas (1:00)
-- 53 casos de prueba en 13 archivos: utilidades, modelos, repositorios (CRUD y claves foráneas), providers (incluido el contador de pasos con un acelerómetro simulado) y pantallas.
-- `flutter analyze` con 0 incidencias y `flutter_lints`.
+- **118 casos de prueba en 17 archivos** (verificados el 30 de noviembre de 2026, commit `5ac8f2d`): utilidades, modelos, repositorios, providers, arranque/onboarding, sincronización de Ajustes, biblioteca de ejercicios y pantallas.
+- `flutter analyze --no-pub` con 0 incidencias, `flutter_lints` y compilación Android debug (`flutter build apk --debug --no-pub`) verificada; pruebas físicas realizadas en Xiaomi Redmi Note 9 (Android 11).
 
 ### 9. Cumplimiento de los criterios de evaluación (1:00)
 
@@ -103,7 +103,7 @@ Se escucha el acelerómetro y se calcula la magnitud `√(x²+y²+z²)`. Un paso
 Los datos son personales y de uso individual: SQLite funciona sin conexión, no requiere cuentas ni servidor, no tiene costes y es privado. Además el proyecto exigía persistencia local con SQLite. El modelo es relacional (actividades que referencian rutinas) y se consulta por rangos de fechas. La desventaja es que no hay sincronización entre dispositivos, algo que recogemos como trabajo futuro.
 
 **¿Cómo probaron la app?**
-Con 53 casos de prueba automatizados (`flutter test`): pruebas unitarias de validadores, fechas y modelos; de repositorios sobre SQLite en memoria; de providers (incluido el contador de pasos con un flujo de acelerómetro falso y un reloj inyectado); y pruebas de widgets de las pantallas, incluyendo validación de formularios y estados vacíos. Además usamos `flutter analyze` y pruebas manuales en las plataformas soportadas (TODO: confirmar cuáles se probaron).
+Con **118 casos de prueba automatizados** (`flutter test --no-pub`): pruebas unitarias de validadores, fechas y modelos; de repositorios sobre SQLite en memoria; de providers (incluido el contador de pasos con un acelerómetro simulado y un reloj inyectado); y pruebas de widgets de las pantallas, onboarding, sincronización de Ajustes, biblioteca, escalado de texto y contraste. Además usamos `flutter analyze --no-pub`, compilación APK debug y validación física en un Xiaomi Redmi Note 9 (Android 11).
 
 **¿Cómo funciona en web si SQLite es nativo?**
 Con `sqflite_common_ffi_web`, que ejecuta SQLite compilado a WebAssembly (`web/sqlite3.wasm`) con un service worker (`web/sqflite_sw.js`). Una exportación condicional en `db_platform.dart` elige la fábrica correcta según la plataforma.

@@ -1,11 +1,11 @@
 # FitLife — Manual de usuario
 
-FitLife guarda los registros y el perfil en tu dispositivo. La barra inferior tiene **Hoy**, **Entrenar**, **Registro** y **Progreso**.
+FitLife guarda los registros y el perfil en tu dispositivo. Al abrirla por primera vez muestra una bienvenida breve opcional en tres pasos (datos básicos opcionales, enfoque semanal, estilo de silueta y apariencia), que puedes omitir con **Configurar después** y reabrir en **Perfil y ajustes**. La barra inferior tiene **Hoy**, **Entrenar**, **Registro** y **Progreso**.
 
 ## Hoy
 
-- Toca un día de la semana o abre el calendario para consultar otra fecha. El borde indica el día seleccionado y el número subrayado corresponde a hoy. Los días verdes tienen actividad registrada.
-- Usa los cuatro iconos para cambiar entre hidratación, peso, pasos y entrenamientos de la semana. La silueta acompaña la lectura del selector. En hidratación, el relleno azul muestra la parte de la meta diaria que llevas registrada.
+- Toca un día de la semana (`L M W J V S D`) o abre el calendario para consultar otra fecha. El borde indica el día seleccionado y el número subrayado corresponde a hoy. Los días verdes tienen actividad registrada.
+- Usa los cuatro iconos para cambiar entre hidratación, peso, pasos y entrenamientos de la semana. La silueta (neutral, femenina o masculina según tu preferencia) acompaña la lectura del selector. En hidratación, el relleno azul muestra la parte de la meta diaria que llevas registrada.
 - Pulsa **+250 ml** para registrar agua de hoy o **Otra cantidad** para abrir el formulario. Si estás viendo una fecha anterior, el formulario muestra la fecha elegida antes de guardar.
 - **Registrar actividad** abre el formulario para la fecha seleccionada. El selector de peso ofrece **Registrar peso** y el de pasos abre el sensor del día actual.
 - Al final de la pantalla puedes abrir los retos y consultar la actividad de la fecha. Desliza hacia abajo para recargar o toca **Perfil y ajustes** en el encabezado.

@@ -424,7 +424,7 @@ La histéresis (11,5 para disparar y 10,5 para rearmar) evita contar varias vece
 
 ## 12. Pruebas
 
-Total: **54 casos de prueba** en 13 archivos (`flutter test`). Las pruebas de datos usan bases en memoria con `sqflite_common_ffi`.
+Total: **118 casos de prueba** en 17 archivos (`flutter test --no-pub`, verificado el 30 de noviembre de 2026 sobre `5ac8f2d`). Las pruebas de datos usan bases en memoria con `sqflite_common_ffi`.
 
 | Archivo | Cobertura |
 |---|---|
@@ -432,15 +432,19 @@ Total: **54 casos de prueba** en 13 archivos (`flutter test`). Las pruebas de da
 | `models_test.dart` | Serialización `toMap`/`fromMap` de los modelos y valores por defecto de `UserProfile` |
 | `repositories_test.dart` | Seed, CRUD de cada repositorio, consultas por rango, `ON DELETE SET NULL` y `upsert` de pasos |
 | `providers_test.dart` | `WeightProvider`, `HydrationProvider`, `ActivityProvider`, `StepProvider` (picos, persistencia, error de stream) y `ChallengeProvider.progressFor` |
-| `widget_test.dart` | La app arranca y muestra la `NavigationBar` |
-| `dashboard_screen_test.dart` | Racha de días activos, saludo por hora y pantalla de inicio (con datos, vacía, sin overflow a 360 px) |
+| `step_provider_test.dart` | Detección de pasos, guardado periódico y límites de sensor |
+| `widget_test.dart` | Navegación entre los cuatro destinos, rutas secundarias y escalado a 320/360/600 dp |
+| `dashboard_screen_test.dart` | Racha de días activos, saludo, calendario `L M W J V S D`, selectores a 100/130/200 %, sincronización al cambiar de día y atajo de agua |
+| `onboarding_test.dart` | Bienvenida, flujo de 3 pasos, detección de usuario previo con SQLite, fallos parciales de escritura y pautas de contraste/tacto |
+| `settings_sync_test.dart` | Sincronización de controladores entre Ajustes y configuración asistida sin sobrescrituras silenciosas |
 | `routines_screens_test.dart` | Lista de rutinas de ejemplo y validación del formulario de rutina |
+| `training_library_test.dart` | Explorar, catálogo de ejercicios, filtros, fichas y selección múltiple |
 | `history_screens_test.dart` | Validación del formulario de actividad y estado vacío del historial |
 | `weight_screens_test.dart` | Pantalla de peso (vacía y con datos) y validación del formulario |
 | `hydration_screens_test.dart` | Validación del formulario de agua y progreso de hidratación |
 | `challenges_screens_test.dart` | Pantalla de desafíos (vacía y con datos) y validación del formulario |
 | `sensors_settings_test.dart` | Pantalla de pasos con acelerómetro simulado y sin él (modo manual); validación y guardado de ajustes |
-| `stats_screen_test.dart` | Etiquetado de ejes, agrupación por categoría y las tres pestañas de Progreso (con datos y vacías) |
+| `stats_screen_test.dart` | Etiquetado de ejes, agrupación por categoría, cambio dinámico de tema y las tres pestañas de Progreso |
 
 ## 13. Calidad
 
