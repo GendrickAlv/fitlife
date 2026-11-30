@@ -2,11 +2,9 @@
 
 Rama: `fix/steps-reliability` · Integrante C · 30/11/2026
 
-> **Estado: en revisión. `flutter analyze` y `flutter test` (135/135) pasan en Windows; NO verificado en Android físico.**
-> Resultados reales en la sección 5 bis.
-> En el entorno donde se hizo este trabajo no hay Flutter, ni acceso a pub.dev, ni ADB, ni teléfono.
-> Por eso **no se ejecutaron** `flutter analyze`, `flutter test`, `flutter build apk` ni la prueba física M09.
-> Lo que sí se ejecutó está en la sección 5, con su alcance real. Antes de integrar, quien tenga Flutter debe correr los comandos de la sección 6.
+> **Estado: en revisión. `flutter analyze` y `flutter test` (135/135) pasan en Windows; prueba física M09 parcial en Xiaomi 2201116SG (sección 6 bis).**
+> Resultados con Flutter en la sección 5 bis, emulador en 5 ter y teléfono real en 6 bis.
+> La sección 5 describe la verificación inicial en un entorno sin Flutter; se conserva como historial.
 
 ## 1. Objetivo y alcance
 
@@ -125,24 +123,24 @@ Puntos de atención al correrlos:
 - `addSteps` contra SQLite real solo se ejecuta dentro de `flutter test` (sqflite_common_ffi); la 2.ª versión aún no se ha corrido ahí.
 - `dart format` de los archivos en el SDK de Flutter del equipo, por si difiere.
 
-## 6 bis. Matriz física M09 — NO EJECUTADO (sin teléfono Android)
+## 6 bis. Matriz física M09 (30/11/2026)
 
-Plantilla para completar con perfil ficticio, SHA de build, modelo/API de Android:
+Dispositivo prestado: Xiaomi modelo `2201116SG`, Android 13 (API 33). Build: `app-release.apk` compilado con `flutter run --release` desde la rama `fix/steps-reliability` (commit `a18ae1a`) e instalado a mano (la instalación por USB de Xiaomi pedía SIM). Perfil de prueba con datos ficticios. Pasos reales contados a mano por el integrante C.
 
-| Caso | Condición | Pasos reales (conteo manual) | Pasos de la app | Resultado |
+| Caso | Condición | Pasos reales | Pasos de la app | Resultado |
 |---|---|---|---|---|
-| 1 | Caminata 100 pasos, teléfono en mano | | | NO EJECUTADO |
-| 2 | Caminata 100 pasos, bolsillo | | | NO EJECUTADO |
-| 3 | Reposo 2 min con la app contando | | | NO EJECUTADO |
-| 4 | Movimientos sin caminar (sentado, gesticular) | | | NO EJECUTADO |
-| 5 | Detener y reiniciar el conteo | | | NO EJECUTADO |
-| 6 | Cruzar medianoche contando (cambiar hora del teléfono) | | | NO EJECUTADO |
-| 7 | Cerrar la app y reabrir: ¿se conservan los guardados? | | | NO EJECUTADO |
-| 8 | Pantalla apagada / app en segundo plano | | | NO EJECUTADO |
-| 9 | Manual + sensor activos a la vez | | | NO EJECUTADO |
-| 10 | Dispositivo sin sensor o permiso denegado | | | NO EJECUTADO |
+| 1 | Caminata, teléfono en la mano | 51 | 60 | +9 (≈ +18 %): sobreconteo |
+| 2 | Caminata, teléfono en el bolsillo | 49 | 55 | +6 (≈ +12 %): sobreconteo |
+| 3 | Reposo sobre la mesa con el conteo activo | 0 | 0 | OK |
+| 3b | Golpes sobre la mesa con el conteo activo | — | +1 por golpe | Falso positivo esperado del detector de picos |
+| 4 | Detener y reiniciar el conteo | | | NO EJECUTADO |
+| 5 | Cruzar medianoche contando (en teléfono real) | | | NO EJECUTADO (verificado solo en emulador, E4/E5) |
+| 6 | Cerrar la app y reabrir | — | Mismo total | OK: se conservan los pasos guardados |
+| 7 | Pantalla apagada / app en segundo plano | | | NO EJECUTADO |
+| 8 | Manual + sensor activos a la vez | | | NO EJECUTADO en teléfono real (verificado en emulador, E1/E3) |
+| 9 | Dispositivo sin sensor o permiso denegado | | | NO EJECUTADO |
 
-No se reporta ninguna precisión del contador: no hay mediciones.
+Conclusión con los datos disponibles: dos caminatas cortas (51 y 49 pasos) muestran **sobreconteo de +12 % a +18 %** (mayor con el teléfono en la mano, probablemente por el balanceo del brazo) y sensibilidad a golpes; en reposo no cuenta pasos. Dos muestras cortas no bastan para fijar la precisión. No se ajustaron los umbrales: hacen falta más caminatas (≥ 100 pasos, varias repeticiones) antes de cambiarlos o de decidir sobre `TYPE_STEP_COUNTER`.
 
 ## 7. Evaluación de `TYPE_STEP_COUNTER` (solo documental)
 
@@ -168,11 +166,12 @@ No se reporta ninguna precisión del contador: no hay mediciones.
 
 ## 9. Bloqueos, limitaciones y pendientes
 
-- Sin Flutter/ADB/teléfono: todo lo de la sección 6 y 6 bis sigue pendiente.
+- M09 parcial: faltan detener/reiniciar, medianoche y segundo plano en teléfono real, y caminatas más largas.
+- El detector de picos sobrecuenta (+9 en 51 pasos en la mano; +6 en 49 en el bolsillo) y suma 1 paso por golpe fuerte.
 - El conteo solo funciona con la aplicación activa; si el sistema la detiene, el conteo se interrumpe. Con cierre forzado se pueden perder los pasos aún sin guardar (hasta 19, o los de los últimos 30 s si no llega otro paso).
 - Si `addSteps` falla de forma persistente, los pasos se conservan solo en memoria hasta que se pueda guardar.
 - Cambios manuales de la hora hacia atrás no tienen un tratamiento especial: los pasos se asignan al día que marque el reloj en ese momento. Cambios de horario de verano no se probaron.
-- La precisión del detector de picos no cambió ni se midió.
+- La precisión del detector de picos no cambió; solo se midió con dos caminatas cortas (6 bis).
 - Pendiente: elegir y probar la alternativa nativa, origen por registro, D-13, evidencia M09.
 
 ## 10. Cómo reproducir y entender el cambio
