@@ -125,18 +125,21 @@ class WeightUnits {
     required double minKg,
     required double maxKg,
     bool optional = false,
+    double? originalKg,
+    String? initialFormatted,
   }) {
     return (v) {
       final trimmed = v?.trim() ?? '';
       if (trimmed.isEmpty) {
         return optional ? null : 'Introduce un número';
       }
-      final parsed = Validators.parseNumber(trimmed);
-      if (parsed == null || !parsed.isFinite) {
-        return 'Número no válido';
-      }
-      final kg = displayToKg(parsed, unit);
-      if (!kg.isFinite) return 'Número no válido';
+      final kg = resolveCanonicalKg(
+        rawText: trimmed,
+        unit: unit,
+        originalKg: originalKg,
+        initialFormatted: initialFormatted,
+      );
+      if (kg == null || !kg.isFinite) return 'Número no válido';
       // Tolerancia mínima de coma flotante (1e-6 kg) en los bordes.
       if (kg < minKg - 1e-6 || kg > maxKg + 1e-6) {
         final minLabel = Fmt.decimal(kgToDisplay(minKg, unit), maxDecimals: 1);

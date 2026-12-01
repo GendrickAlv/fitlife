@@ -228,6 +228,8 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
                           minKg: 0,
                           maxKg: 500,
                           optional: true,
+                          originalKg: widget.exercise?.weightKg,
+                          initialFormatted: _initialWeightText,
                         ),
                       )
                     : const SizedBox.shrink(),

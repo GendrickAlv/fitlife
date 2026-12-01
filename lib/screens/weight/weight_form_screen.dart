@@ -147,6 +147,8 @@ class _WeightFormScreenState extends State<WeightFormScreen> {
                     unit: _unit,
                     minKg: 20,
                     maxKg: 400,
+                    originalKg: widget.entry?.weightKg,
+                    initialFormatted: _initialWeightText,
                   ),
                 ),
                 const SizedBox(height: 16),

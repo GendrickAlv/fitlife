@@ -31,8 +31,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _steps;
   late final TextEditingController _workouts;
   late WeightUnit _goalUnit;
-  double? _canonicalGoalWeightKg;
-  String _initialGoalWeightText = '';
+  double? _goalDraftKg;
+  String _renderedGoalText = '';
   AutovalidateMode _autovalidate = AutovalidateMode.disabled;
   bool _saving = false;
   bool _openingPreferences = false;
@@ -44,13 +44,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     final p = context.read<ProfileProvider>().profile;
     _goalUnit = WeightUnitProvider.readOf(context);
-    _canonicalGoalWeightKg = p.goalWeightKg;
-    _initialGoalWeightText = p.goalWeightKg == null
+    _goalDraftKg = p.goalWeightKg;
+    _renderedGoalText = p.goalWeightKg == null
         ? ''
         : WeightUnits.formatInput(p.goalWeightKg!, _goalUnit);
     _name = TextEditingController(text: p.name)..addListener(_onName);
     _height = TextEditingController(text: _num(p.heightCm));
-    _goalWeight = TextEditingController(text: _initialGoalWeightText);
+    _goalWeight = TextEditingController(text: _renderedGoalText);
     _water = TextEditingController(text: '${p.dailyWaterGoalMl}');
     _steps = TextEditingController(text: '${p.dailyStepGoal}');
     _workouts = TextEditingController(text: '${p.weeklyWorkoutGoal}');
@@ -87,7 +87,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     minKg: 20,
     maxKg: 400,
     optional: true,
+    originalKg: _goalDraftKg,
+    initialFormatted: _renderedGoalText,
   )(v);
+
+  double? _resolveGoal(String text) => WeightUnits.resolveCanonicalKg(
+    rawText: text,
+    unit: _goalUnit,
+    originalKg: _goalDraftKg,
+    initialFormatted: _renderedGoalText,
+  );
 
   Future<void> _save() async {
     if (_busy) return;
@@ -98,14 +107,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _saving = true);
     final provider = context.read<ProfileProvider>();
     final goalText = _goalWeight.text.trim();
-    final resolvedGoalKg = goalText.isEmpty
-        ? null
-        : WeightUnits.resolveCanonicalKg(
-            rawText: goalText,
-            unit: _goalUnit,
-            originalKg: _canonicalGoalWeightKg,
-            initialFormatted: _initialGoalWeightText,
-          );
+    final resolvedGoalKg = _resolveGoal(goalText);
     final updated = provider.profile.copyWith(
       name: _name.text.trim(),
       heightCm: Validators.parseNumber(_height.text)!,
@@ -120,10 +122,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _saving = false;
       if (provider.error == null) {
-        _canonicalGoalWeightKg = updated.goalWeightKg;
-        _initialGoalWeightText = updated.goalWeightKg == null
-            ? ''
-            : WeightUnits.formatInput(updated.goalWeightKg!, _goalUnit);
+        _goalDraftKg = updated.goalWeightKg;
+        _renderedGoalText = goalText;
       }
     });
     if (provider.error != null) {
@@ -137,33 +137,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     WeightUnitProvider provider,
     WeightUnit next,
   ) async {
-    if (_busy || provider.unit == next) return;
+    if (_busy || (provider.unit == next && provider.error == null)) return;
+    final currentText = _goalWeight.text;
+    final error = _validateGoalWeight(currentText);
+    if (error != null) {
+      AppSnack.error(
+        context,
+        'Corrige el peso objetivo antes de cambiar la unidad. $error',
+      );
+      return;
+    }
+    final draft = _resolveGoal(currentText);
     setState(() => _saving = true);
     final ok = await provider.setUnit(next);
     if (!mounted) return;
     setState(() {
       _saving = false;
       if (ok) {
-        final previousUnit = _goalUnit;
         _goalUnit = next;
-        final currentText = _goalWeight.text.trim();
-        final newInitial = _canonicalGoalWeightKg == null
+        _goalDraftKg = draft;
+        _renderedGoalText = draft == null
             ? ''
-            : WeightUnits.formatInput(_canonicalGoalWeightKg!, next);
-        if (currentText.isEmpty) {
-          _initialGoalWeightText = newInitial;
-        } else if (_canonicalGoalWeightKg != null &&
-            currentText == _initialGoalWeightText) {
-          _initialGoalWeightText = newInitial;
-          _goalWeight.text = newInitial;
-        } else {
-          final parsed = Validators.parseNumber(currentText);
-          if (parsed != null && parsed.isFinite) {
-            final kg = WeightUnits.displayToKg(parsed, previousUnit);
-            _goalWeight.text = WeightUnits.formatInput(kg, next);
-          }
-          _initialGoalWeightText = newInitial;
-        }
+            : WeightUnits.formatInput(draft, next);
+        _goalWeight.text = _renderedGoalText;
       }
     });
     if (!ok) {
@@ -187,25 +183,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   bool _hasUnsavedEdits(UserProfile p) {
-    final goalText = p.goalWeightKg == null
-        ? ''
-        : WeightUnits.formatInput(p.goalWeightKg!, _goalUnit);
+    final goalText = _goalWeight.text.trim();
     return _name.text.trim() != p.name.trim() ||
         _height.text.trim() != _num(p.heightCm) ||
-        _goalWeight.text.trim() != goalText ||
+        _validateGoalWeight(goalText) != null ||
+        _resolveGoal(goalText) != p.goalWeightKg ||
         _water.text.trim() != '${p.dailyWaterGoalMl}' ||
         _steps.text.trim() != '${p.dailyStepGoal}' ||
         _workouts.text.trim() != '${p.weeklyWorkoutGoal}';
   }
 
   void _syncControllersFromProfile(UserProfile p) {
-    _canonicalGoalWeightKg = p.goalWeightKg;
-    _initialGoalWeightText = p.goalWeightKg == null
+    _goalDraftKg = p.goalWeightKg;
+    _renderedGoalText = p.goalWeightKg == null
         ? ''
         : WeightUnits.formatInput(p.goalWeightKg!, _goalUnit);
     _name.text = p.name;
     _height.text = _num(p.heightCm);
-    _goalWeight.text = _initialGoalWeightText;
+    _goalWeight.text = _renderedGoalText;
     _water.text = '${p.dailyWaterGoalMl}';
     _steps.text = '${p.dailyStepGoal}';
     _workouts.text = '${p.weeklyWorkoutGoal}';
@@ -363,6 +358,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 label: 'Peso objetivo (opcional)',
                 suffix: _goalUnit.symbol,
                 icon: Icons.flag_outlined,
+                enabled: !_saving,
                 validator: _validateGoalWeight,
               ),
               const SizedBox(height: 12),
@@ -509,6 +505,7 @@ class _NumberField extends StatelessWidget {
     required this.icon,
     required this.validator,
     this.action = TextInputAction.next,
+    this.enabled = true,
   });
 
   final Key fieldKey;
@@ -518,12 +515,14 @@ class _NumberField extends StatelessWidget {
   final IconData icon;
   final String? Function(String?) validator;
   final TextInputAction action;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       key: fieldKey,
       controller: controller,
+      enabled: enabled,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       textInputAction: action,
       decoration: InputDecoration(

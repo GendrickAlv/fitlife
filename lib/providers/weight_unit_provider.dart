@@ -16,13 +16,20 @@ class _SharedPrefsWeightUnitStore implements WeightUnitStore {
   @override
   Future<String?> getString(String key) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
     return prefs.getString(key);
   }
 
   @override
   Future<bool> setString(String key, String value) async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.setString(key, value);
+    bool saved;
+    try {
+      saved = await prefs.setString(key, value);
+    } finally {
+      await prefs.reload();
+    }
+    return saved && prefs.getString(key) == value;
   }
 }
 
@@ -40,6 +47,7 @@ class WeightUnitProvider extends ChangeNotifier {
   final WeightUnitStore _store;
   WeightUnit _unit = WeightUnit.kg;
   bool _isLoading = false;
+  bool _isSaving = false;
   String? _error;
 
   WeightUnit get unit => _unit;
@@ -67,6 +75,7 @@ class WeightUnitProvider extends ChangeNotifier {
 
   /// Carga la preferencia persistida (kg si no existe).
   Future<void> load() async {
+    if (_isLoading || _isSaving) return;
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -83,22 +92,24 @@ class WeightUnitProvider extends ChangeNotifier {
   /// Persiste la nueva unidad y solo la confirma en estado si el guardado
   /// devuelve true sin error.
   Future<bool> setUnit(WeightUnit next) async {
+    if (_isLoading || _isSaving) return false;
     if (_unit == next && _error == null) return true;
+    _isSaving = true;
     _error = null;
     try {
       final saved = await _store.setString(storageKey, next.storageKey);
       if (!saved) {
         _error = 'No se pudo guardar la unidad de peso.';
-        notifyListeners();
         return false;
       }
       _unit = next;
-      notifyListeners();
       return true;
     } catch (_) {
       _error = 'No se pudo guardar la unidad de peso.';
-      notifyListeners();
       return false;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
     }
   }
 }

@@ -26,6 +26,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'support/failing_preferences.dart';
+
 class _FailingWeightUnitStore implements WeightUnitStore {
   _FailingWeightUnitStore({this.throwOnWrite = false});
 
@@ -110,6 +112,29 @@ void main() {
   });
 
   group('WeightUnitProvider persistencia y errores', () {
+    test(
+      'un rechazo de plataforma no deja una unidad fantasma en la caché',
+      () async {
+        final platform = FailingPreferences.install({
+          WeightUnitProvider.storageKey: 'kg',
+        })..rejectedKeys.add('flutter.${WeightUnitProvider.storageKey}');
+        addTearDown(platform.restore);
+        final provider = WeightUnitProvider();
+        await provider.load();
+        expect(await provider.setUnit(WeightUnit.lb), isFalse);
+        expect(provider.unit, WeightUnit.kg);
+        expect(
+          (await SharedPreferences.getInstance()).getString(
+            WeightUnitProvider.storageKey,
+          ),
+          'kg',
+        );
+        final reopened = WeightUnitProvider();
+        await reopened.load();
+        expect(reopened.unit, WeightUnit.kg);
+      },
+    );
+
     test(
       'usuario existente sin preferencia inicia en kg y persiste lb',
       () async {
@@ -200,6 +225,33 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(profile.profile.goalWeightKg, 75.0);
+
+        final kg = find.byKey(const ValueKey('weight_unit_kg'));
+        final lb = find.byKey(const ValueKey('weight_unit_lb'));
+        final goal = find.byKey(const ValueKey('goal_weight_field'));
+        Future<void> tapVisible(Finder finder) async {
+          await tester.ensureVisible(finder);
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
+
+        await tapVisible(kg);
+        await tester.ensureVisible(goal);
+        await tester.enterText(goal, '75,001');
+        for (final chip in [lb, kg, lb]) {
+          await tapVisible(chip);
+        }
+        expect(tester.widget<TextFormField>(goal).controller!.text, '165,3');
+        await tapVisible(find.text('Guardar'));
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.reload();
+        expect((await profileRepo.load()).goalWeightKg, 75.001);
+
+        await tester.ensureVisible(goal);
+        await tester.enterText(goal, '165,3,1');
+        await tapVisible(kg);
+        expect(weightUnit.unit, WeightUnit.lb);
+        expect(tester.widget<TextFormField>(goal).controller!.text, '165,3,1');
       },
     );
 

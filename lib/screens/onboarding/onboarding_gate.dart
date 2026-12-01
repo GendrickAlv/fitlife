@@ -6,6 +6,7 @@ import '../../providers/activity_provider.dart';
 import '../../providers/hydration_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/weight_provider.dart';
+import '../../providers/weight_unit_provider.dart';
 import '../../services/onboarding_service.dart';
 import '../../widgets/fit_life_layout.dart';
 import '../shell/home_shell.dart';
@@ -102,6 +103,11 @@ class _OnboardingGateState extends State<OnboardingGate> {
     final activities = context.watch<ActivityProvider>();
     final water = context.watch<HydrationProvider>();
     final weight = context.watch<WeightProvider>();
+    final unitLoading = context.select<WeightUnitProvider?, bool>(
+      (provider) => provider?.isLoading ?? false,
+    );
+
+    if (unitLoading) return const _LaunchSplashView();
 
     if (_bypassOnError) {
       return const HomeShell();
