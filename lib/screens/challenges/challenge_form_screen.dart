@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/mutation_result.dart';
 import '../../core/constants.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
@@ -115,16 +116,18 @@ class _ChallengeFormScreenState extends State<ChallengeFormScreen> {
       weekStart: _weekStart,
       createdAt: base?.createdAt ?? now,
     );
-    if (_isEditing) {
-      await provider.update(challenge);
-    } else {
-      await provider.add(challenge);
-    }
+    final result = _isEditing
+        ? await provider.update(challenge)
+        : await provider.add(challenge);
     if (!mounted) return;
-    if (provider.error != null) {
+    if (!result.wasSaved) {
       setState(() => _saving = false);
-      AppSnack.error(context, provider.error!);
+      AppSnack.error(context, provider.error ?? 'No se pudo guardar.');
       return;
+    }
+    if (result == MutationResult.savedButStale) {
+      // Ya se guardó: se cierra el formulario para no repetir el alta.
+      AppSnack.error(context, provider.error ?? 'Se guardó; recarga la lista.');
     }
     navigator.pop(true);
   }

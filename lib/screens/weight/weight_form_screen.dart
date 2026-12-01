@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/mutation_result.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
@@ -82,22 +83,24 @@ class _WeightFormScreenState extends State<WeightFormScreen> {
       date: _date,
       note: _note.text.trim(),
     );
-    if (_isEditing) {
-      await provider.update(entry);
-    } else {
-      await provider.add(entry);
-    }
+    final result = _isEditing
+        ? await provider.update(entry)
+        : await provider.add(entry);
     if (!mounted) return;
-    final failed = provider.error != null;
-    if (failed) {
+    if (!result.wasSaved) {
       setState(() => _saving = false);
-      AppSnack.error(context, provider.error!);
+      AppSnack.error(context, provider.error ?? 'No se pudo guardar.');
       return;
     }
-    AppSnack.success(
-      context,
-      _isEditing ? 'Registro actualizado' : 'Peso registrado',
-    );
+    if (result == MutationResult.savedButStale) {
+      // Ya se guardó: se cierra el formulario para no repetir el alta.
+      AppSnack.error(context, provider.error ?? 'Se guardó; recarga la lista.');
+    } else {
+      AppSnack.success(
+        context,
+        _isEditing ? 'Registro actualizado' : 'Peso registrado',
+      );
+    }
     Navigator.of(context).pop();
   }
 

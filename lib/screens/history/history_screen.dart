@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/mutation_result.dart';
 import '../../core/constants.dart';
 import '../../core/routes.dart';
 import '../../core/theme/app_theme.dart';
@@ -78,13 +79,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
     final provider = context.read<ActivityProvider>();
     _pendingDeletes.add(id);
-    await provider.delete(id);
+    final result = await provider.delete(id);
     _pendingDeletes.remove(id);
     if (!mounted) return;
-    if (provider.error != null) {
+    if (result != MutationResult.saved) {
       AppSnack.error(
         context,
-        'No se pudo confirmar el cambio. Recarga el registro.',
+        provider.error ??
+            'No se pudo confirmar el cambio. Recarga el registro.',
       );
       return;
     }

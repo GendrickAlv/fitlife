@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/mutation_result.dart';
 import '../../core/constants.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
@@ -193,21 +194,24 @@ class _RoutineFormScreenState extends State<RoutineFormScreen> {
       isFavorite: base?.isFavorite ?? false,
       createdAt: base?.createdAt ?? DateTime.now(),
     );
-    if (_isEditing) {
-      await provider.update(routine);
-    } else {
-      await provider.add(routine);
-    }
+    final result = _isEditing
+        ? await provider.update(routine)
+        : await provider.add(routine);
     if (!mounted) return;
-    if (provider.error != null) {
+    if (!result.wasSaved) {
       setState(() => _saving = false);
-      AppSnack.error(context, provider.error!);
+      AppSnack.error(context, provider.error ?? 'No se pudo guardar.');
       return;
     }
-    AppSnack.success(
-      context,
-      _isEditing ? 'Rutina actualizada' : 'Rutina creada',
-    );
+    if (result == MutationResult.savedButStale) {
+      // Ya se guardó: se cierra el formulario para no repetir el alta.
+      AppSnack.error(context, provider.error ?? 'Se guardó; recarga la lista.');
+    } else {
+      AppSnack.success(
+        context,
+        _isEditing ? 'Rutina actualizada' : 'Rutina creada',
+      );
+    }
     Navigator.of(context).pop(true);
   }
 

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/mutation_result.dart';
 import '../../core/constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
@@ -53,9 +54,16 @@ class _HydrationScreenState extends State<HydrationScreen> {
     }
     final provider = context.read<HydrationProvider>();
     _pendingDeletes.add(id);
-    await provider.delete(id);
+    final result = await provider.delete(id);
     _pendingDeletes.remove(id);
-    if (!mounted || provider.error != null) return;
+    if (!mounted) return;
+    if (result != MutationResult.saved) {
+      AppSnack.error(
+        context,
+        provider.error ?? 'No se pudo confirmar el cambio. Recarga el agua.',
+      );
+      return;
+    }
     AppSnack.action(
       context,
       'Registro eliminado',

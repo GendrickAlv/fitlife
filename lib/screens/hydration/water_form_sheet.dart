@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/mutation_result.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
 import '../../data/models/water_entry.dart';
@@ -118,21 +119,24 @@ class _WaterFormSheetState extends State<WaterFormSheet> {
       amountMl: Validators.parseNumber(_amount.text)!.toInt(),
       date: _date,
     );
-    if (_isEditing) {
-      await provider.update(entry);
-    } else {
-      await provider.add(entry);
-    }
+    final result = _isEditing
+        ? await provider.update(entry)
+        : await provider.add(entry);
     if (!mounted) return;
-    if (provider.error != null) {
+    if (!result.wasSaved) {
       setState(() => _saving = false);
-      AppSnack.error(context, provider.error!);
+      AppSnack.error(context, provider.error ?? 'No se pudo guardar.');
       return;
     }
-    AppSnack.success(
-      context,
-      _isEditing ? 'Registro actualizado' : 'Agua registrada',
-    );
+    if (result == MutationResult.savedButStale) {
+      // Ya se guardó: se cierra el formulario para no repetir el alta.
+      AppSnack.error(context, provider.error ?? 'Se guardó; recarga la lista.');
+    } else {
+      AppSnack.success(
+        context,
+        _isEditing ? 'Registro actualizado' : 'Agua registrada',
+      );
+    }
     Navigator.of(context).pop();
   }
 

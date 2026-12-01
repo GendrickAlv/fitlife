@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/mutation_result.dart';
 import '../../core/constants.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
@@ -42,14 +43,15 @@ class ChallengesScreen extends StatelessWidget {
     );
     if (!ok || !context.mounted) return;
     final provider = context.read<ChallengeProvider>();
-    await provider.delete(id);
+    final result = await provider.delete(id);
     if (!context.mounted) return;
-    if (provider.error == null) {
+    if (result == MutationResult.saved) {
       AppSnack.success(context, 'Desafío eliminado');
     } else {
       AppSnack.error(
         context,
-        'No se pudo confirmar el cambio. Recarga los desafíos.',
+        provider.error ??
+            'No se pudo confirmar el cambio. Recarga los desafíos.',
       );
     }
   }

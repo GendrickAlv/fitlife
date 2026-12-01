@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../providers/mutation_result.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/weight_entry.dart';
 import '../../providers/profile_provider.dart';
@@ -44,9 +45,16 @@ class _WeightScreenState extends State<WeightScreen> {
     }
     final provider = context.read<WeightProvider>();
     _pendingDeletes.add(id);
-    await provider.delete(id);
+    final result = await provider.delete(id);
     _pendingDeletes.remove(id);
-    if (!mounted || provider.error != null) return;
+    if (!mounted) return;
+    if (result != MutationResult.saved) {
+      AppSnack.error(
+        context,
+        provider.error ?? 'No se pudo confirmar el cambio. Recarga el peso.',
+      );
+      return;
+    }
     AppSnack.action(
       context,
       'Registro eliminado',
