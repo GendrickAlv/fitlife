@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'mutation_result.dart';
 import '../core/utils/date_utils.dart';
 import '../data/models/activity.dart';
 import '../data/repositories/activity_repository.dart';
@@ -80,25 +81,27 @@ class ActivityProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _run(Future<void> Function() op) async {
-    try {
-      _error = null;
-      await op();
-      _activities = await _repository.getAll();
-    } catch (e) {
-      _error = 'Error al guardar: $e';
-    }
+  Future<MutationResult> _run(Future<void> Function() op) async {
+    _error = null;
+    final outcome = await runMutation<List<Activity>>(
+      write: op,
+      reload: _repository.getAll,
+    );
+    final data = outcome.data;
+    if (data != null) _activities = data;
+    _error = outcome.error;
     notifyListeners();
+    return outcome.result;
   }
 
   /// Añade una actividad.
-  Future<void> add(Activity activity) =>
+  Future<MutationResult> add(Activity activity) =>
       _run(() => _repository.insert(activity));
 
   /// Actualiza una actividad.
-  Future<void> update(Activity activity) =>
+  Future<MutationResult> update(Activity activity) =>
       _run(() => _repository.update(activity));
 
   /// Elimina una actividad.
-  Future<void> delete(int id) => _run(() => _repository.delete(id));
+  Future<MutationResult> delete(int id) => _run(() => _repository.delete(id));
 }

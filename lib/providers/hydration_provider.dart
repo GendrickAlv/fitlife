@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'mutation_result.dart';
 import '../core/utils/date_utils.dart';
 import '../data/models/water_entry.dart';
 import '../data/repositories/water_repository.dart';
@@ -61,24 +62,27 @@ class HydrationProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _run(Future<void> Function() op) async {
-    try {
-      _error = null;
-      await op();
-      _entries = await _repository.getAll();
-    } catch (e) {
-      _error = 'Error al guardar: $e';
-    }
+  Future<MutationResult> _run(Future<void> Function() op) async {
+    _error = null;
+    final outcome = await runMutation<List<WaterEntry>>(
+      write: op,
+      reload: _repository.getAll,
+    );
+    final data = outcome.data;
+    if (data != null) _entries = data;
+    _error = outcome.error;
     notifyListeners();
+    return outcome.result;
   }
 
   /// Añade un registro.
-  Future<void> add(WaterEntry entry) => _run(() => _repository.insert(entry));
+  Future<MutationResult> add(WaterEntry entry) =>
+      _run(() => _repository.insert(entry));
 
   /// Actualiza un registro.
-  Future<void> update(WaterEntry entry) =>
+  Future<MutationResult> update(WaterEntry entry) =>
       _run(() => _repository.update(entry));
 
   /// Elimina un registro.
-  Future<void> delete(int id) => _run(() => _repository.delete(id));
+  Future<MutationResult> delete(int id) => _run(() => _repository.delete(id));
 }

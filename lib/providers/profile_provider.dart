@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'mutation_result.dart';
 import '../data/models/user_profile.dart';
 import '../data/repositories/profile_repository.dart';
 
@@ -40,15 +41,19 @@ class ProfileProvider extends ChangeNotifier {
   }
 
   /// Guarda y aplica un nuevo perfil.
-  Future<void> update(UserProfile profile) async {
+  Future<MutationResult> update(UserProfile profile) async {
+    final previous = _profile;
     _profile = profile;
     _error = null;
     notifyListeners();
     try {
       await _repository.save(profile);
+      return MutationResult.saved;
     } catch (e) {
-      _error = 'Error al guardar el perfil: $e';
+      _profile = previous;
+      _error = 'No se pudo guardar el perfil. No se hizo ningún cambio: $e';
       notifyListeners();
+      return MutationResult.failed;
     }
   }
 }

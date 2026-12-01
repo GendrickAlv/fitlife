@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'mutation_result.dart';
 import '../core/constants.dart';
 import '../core/utils/date_utils.dart';
 import '../data/models/challenge.dart';
@@ -79,25 +80,27 @@ class ChallengeProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _run(Future<void> Function() op) async {
-    try {
-      _error = null;
-      await op();
-      _challenges = await _repository.getAll();
-    } catch (e) {
-      _error = 'Error al guardar: $e';
-    }
+  Future<MutationResult> _run(Future<void> Function() op) async {
+    _error = null;
+    final outcome = await runMutation<List<Challenge>>(
+      write: op,
+      reload: _repository.getAll,
+    );
+    final data = outcome.data;
+    if (data != null) _challenges = data;
+    _error = outcome.error;
     notifyListeners();
+    return outcome.result;
   }
 
   /// Añade un desafío.
-  Future<void> add(Challenge challenge) =>
+  Future<MutationResult> add(Challenge challenge) =>
       _run(() => _repository.insert(challenge));
 
   /// Actualiza un desafío.
-  Future<void> update(Challenge challenge) =>
+  Future<MutationResult> update(Challenge challenge) =>
       _run(() => _repository.update(challenge));
 
   /// Elimina un desafío.
-  Future<void> delete(int id) => _run(() => _repository.delete(id));
+  Future<MutationResult> delete(int id) => _run(() => _repository.delete(id));
 }

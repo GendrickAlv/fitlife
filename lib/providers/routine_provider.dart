@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'mutation_result.dart';
 import '../data/models/routine.dart';
 import '../data/repositories/routine_repository.dart';
 
@@ -53,28 +54,31 @@ class RoutineProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _run(Future<void> Function() op) async {
-    try {
-      _error = null;
-      await op();
-      _routines = await _repository.getAll();
-    } catch (e) {
-      _error = 'Error al guardar: $e';
-    }
+  Future<MutationResult> _run(Future<void> Function() op) async {
+    _error = null;
+    final outcome = await runMutation<List<Routine>>(
+      write: op,
+      reload: _repository.getAll,
+    );
+    final data = outcome.data;
+    if (data != null) _routines = data;
+    _error = outcome.error;
     notifyListeners();
+    return outcome.result;
   }
 
   /// Añade una rutina.
-  Future<void> add(Routine routine) => _run(() => _repository.insert(routine));
+  Future<MutationResult> add(Routine routine) =>
+      _run(() => _repository.insert(routine));
 
   /// Actualiza una rutina.
-  Future<void> update(Routine routine) =>
+  Future<MutationResult> update(Routine routine) =>
       _run(() => _repository.update(routine));
 
   /// Elimina una rutina.
-  Future<void> delete(int id) => _run(() => _repository.delete(id));
+  Future<MutationResult> delete(int id) => _run(() => _repository.delete(id));
 
   /// Alterna favorito.
-  Future<void> toggleFavorite(int id) =>
+  Future<MutationResult> toggleFavorite(int id) =>
       _run(() => _repository.toggleFavorite(id));
 }

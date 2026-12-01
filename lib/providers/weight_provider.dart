@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'mutation_result.dart';
 import '../data/models/weight_entry.dart';
 import '../data/repositories/weight_repository.dart';
 
@@ -56,24 +57,27 @@ class WeightProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _run(Future<void> Function() op) async {
-    try {
-      _error = null;
-      await op();
-      _entries = await _repository.getAll();
-    } catch (e) {
-      _error = 'Error al guardar: $e';
-    }
+  Future<MutationResult> _run(Future<void> Function() op) async {
+    _error = null;
+    final outcome = await runMutation<List<WeightEntry>>(
+      write: op,
+      reload: _repository.getAll,
+    );
+    final data = outcome.data;
+    if (data != null) _entries = data;
+    _error = outcome.error;
     notifyListeners();
+    return outcome.result;
   }
 
   /// Añade un registro.
-  Future<void> add(WeightEntry entry) => _run(() => _repository.insert(entry));
+  Future<MutationResult> add(WeightEntry entry) =>
+      _run(() => _repository.insert(entry));
 
   /// Actualiza un registro.
-  Future<void> update(WeightEntry entry) =>
+  Future<MutationResult> update(WeightEntry entry) =>
       _run(() => _repository.update(entry));
 
   /// Elimina un registro.
-  Future<void> delete(int id) => _run(() => _repository.delete(id));
+  Future<MutationResult> delete(int id) => _run(() => _repository.delete(id));
 }
