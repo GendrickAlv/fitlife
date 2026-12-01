@@ -19,3 +19,8 @@ flutter:
 ```
 
 `FitLifeMark` elige la variante por tema. Hoy usa el wordmark horizontal y Acerca de utiliza el símbolo. En Android, `@mipmap/ic_launcher` apunta a las densidades clásicas o al recurso adaptativo de API 26 en adelante. [Tema y recursos](docs/DESIGN_SYSTEM.md)
+
+## Web y Windows
+
+- Web usa `fitlife_app_icon.png` para `web/favicon.png` (32 × 32) y los íconos de instalación de 192 y 512 px. Las variantes `maskable` usan `fitlife_adaptive_foreground.png` sobre el mismo fondo verde `#205344`.
+- Windows usa `fitlife_app_icon.png` en `windows/runner/resources/app_icon.ico`, con tamaños de 16, 32, 48 y 256 px. `Runner.rc` lo incorpora al ejecutable.
