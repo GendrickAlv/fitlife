@@ -49,6 +49,15 @@ class _ChallengeFormScreenState extends State<ChallengeFormScreen> {
   AutovalidateMode _autovalidate = AutovalidateMode.disabled;
 
   bool get _isEditing => widget.challenge != null;
+  bool get _isLegacyCalories =>
+      _isEditing && widget.challenge!.type == ChallengeType.calories;
+
+  static const _activeTypes = <ChallengeType>[
+    ChallengeType.workouts,
+    ChallengeType.minutes,
+    ChallengeType.water,
+    ChallengeType.steps,
+  ];
 
   @override
   void initState() {
@@ -59,7 +68,10 @@ class _ChallengeFormScreenState extends State<ChallengeFormScreen> {
     _target = TextEditingController(
       text: source == null ? '' : _formatTarget(source.target),
     );
-    _type = source?.type ?? ChallengeType.workouts;
+    final initialType = source?.type ?? ChallengeType.workouts;
+    _type = !_isEditing && initialType == ChallengeType.calories
+        ? ChallengeType.workouts
+        : initialType;
     _weekStart = DateUtilsX.startOfWeek(
       widget.challenge?.weekStart ?? DateTime.now(),
     );
@@ -180,20 +192,28 @@ class _ChallengeFormScreenState extends State<ChallengeFormScreen> {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final t in ChallengeType.values)
-                    ChoiceChip(
-                      key: ValueKey('type_${t.name}'),
-                      avatar: Icon(t.icon, size: 18),
-                      label: Text(t.label),
-                      selected: _type == t,
-                      onSelected: (_) => setState(() => _type = t),
-                    ),
-                ],
-              ),
+              if (_isLegacyCalories)
+                Text(
+                  '${_type.label} · Reto anterior sin estimación disponible. '
+                  'Puedes editar el resto de campos o eliminarlo.',
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                )
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final t in _activeTypes)
+                      ChoiceChip(
+                        key: ValueKey('type_${t.name}'),
+                        avatar: Icon(t.icon, size: 18),
+                        label: Text(t.label),
+                        selected: _type == t,
+                        onSelected: (_) => setState(() => _type = t),
+                      ),
+                  ],
+                ),
               const SizedBox(height: 16),
               TextFormField(
                 key: const ValueKey('target_field'),

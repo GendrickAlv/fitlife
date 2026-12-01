@@ -59,8 +59,8 @@ class ChallengeProvider extends ChangeNotifier {
       ChallengeType.workouts => week.length.toDouble(),
       ChallengeType.minutes =>
         week.fold<int>(0, (s, a) => s + a.durationMinutes).toDouble(),
-      ChallengeType.calories =>
-        week.fold<int>(0, (s, a) => s + a.calories).toDouble(),
+      // Retos históricos de calorías no acumulan progreso nuevo sin estimación.
+      ChallengeType.calories => 0,
       ChallengeType.water => hydration.totalInRange(from, to) / 1000,
       ChallengeType.steps => steps.stepsInRange(from, to).toDouble(),
     };

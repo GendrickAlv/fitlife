@@ -74,7 +74,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('El nombre es obligatorio'), findsOneWidget);
-    expect(find.text('Introduce un número'), findsNWidgets(2));
+    expect(find.text('Introduce un número'), findsOneWidget);
     expect(find.text('Añade al menos un ejercicio'), findsOneWidget);
   });
 

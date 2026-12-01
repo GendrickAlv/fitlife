@@ -38,7 +38,6 @@ class _RoutineFormScreenState extends State<RoutineFormScreen> {
   late final TextEditingController _name;
   late final TextEditingController _description;
   late final TextEditingController _duration;
-  late final TextEditingController _calories;
   late String _category;
   late String _difficulty;
   late List<Exercise> _exercises;
@@ -59,9 +58,6 @@ class _RoutineFormScreenState extends State<RoutineFormScreen> {
           ? ''
           : r.durationMinutes.toString(),
     );
-    _calories = TextEditingController(
-      text: r?.estimatedCalories.toString() ?? '',
-    );
     _category = r?.category ?? RoutineCategory.all.first;
     _difficulty = r?.difficulty ?? Difficulty.all.first;
     _exercises = [...?r?.exercises];
@@ -72,7 +68,6 @@ class _RoutineFormScreenState extends State<RoutineFormScreen> {
     _name.dispose();
     _description.dispose();
     _duration.dispose();
-    _calories.dispose();
     super.dispose();
   }
 
@@ -189,7 +184,8 @@ class _RoutineFormScreenState extends State<RoutineFormScreen> {
       category: _category,
       difficulty: _difficulty,
       durationMinutes: Validators.parseNumber(_duration.text)!.round(),
-      estimatedCalories: Validators.parseNumber(_calories.text)!.round(),
+      // Registros nuevos usan 0 (no estimado); ediciones conservan el valor histórico.
+      estimatedCalories: base?.estimatedCalories ?? 0,
       exercises: List.unmodifiable(_exercises),
       isFavorite: base?.isFavorite ?? false,
       createdAt: base?.createdAt ?? DateTime.now(),
@@ -292,25 +288,12 @@ class _RoutineFormScreenState extends State<RoutineFormScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              AdaptivePair(
-                first: TextFormField(
-                  controller: _duration,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Duración (min)',
-                  ),
-                  validator: FormRules.intInRange(1, 300),
-                ),
-                second: TextFormField(
-                  controller: _calories,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Calorías (kcal)',
-                    helperText: 'Estimadas',
-                  ),
-                  validator: FormRules.intInRange(0, 3000),
-                ),
+              TextFormField(
+                controller: _duration,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'Duración (min)'),
+                validator: FormRules.intInRange(1, 300),
               ),
               const SizedBox(height: 24),
               _ExercisesSection(

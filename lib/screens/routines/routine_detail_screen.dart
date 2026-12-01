@@ -48,10 +48,7 @@ class RoutineDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text('${current.category} · ${current.difficulty}'),
-                    Text(
-                      '${Fmt.integer(current.durationMinutes)} min · '
-                      '${Fmt.integer(current.estimatedCalories)} kcal estimadas',
-                    ),
+                    Text('${Fmt.integer(current.durationMinutes)} min'),
                   ],
                 ),
               ),

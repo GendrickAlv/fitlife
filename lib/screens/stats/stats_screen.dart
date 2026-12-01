@@ -12,7 +12,6 @@ import '../../widgets/chart_values.dart';
 import '../../widgets/fit_life_layout.dart';
 import 'stats_metrics.dart';
 import 'widgets/activity_minutes_chart.dart';
-import 'widgets/calories_line_chart.dart';
 import 'widgets/category_pie_chart.dart';
 import 'widgets/hydration_bar_chart.dart';
 import 'widgets/summary_tiles.dart';
@@ -105,11 +104,8 @@ class _ActivityTab extends StatelessWidget {
     final provider = context.watch<ActivityProvider>();
     final inPeriod = activitiesInPeriod(provider.activities, days);
     final minutesMap = provider.minutesPerDay(days.length);
-    final kcalMap = provider.caloriesPerDay(days.length);
     final minutes = [for (final day in days) minutesMap[day] ?? 0];
-    final kcal = [for (final day in days) kcalMap[day] ?? 0];
     final totalMin = minutes.fold(0, (sum, value) => sum + value);
-    final totalKcal = kcal.fold(0, (sum, value) => sum + value);
     return ListView(
       key: const PageStorageKey('stats-activity'),
       padding: _tabPadding,
@@ -128,7 +124,6 @@ class _ActivityTab extends StatelessWidget {
               items: [
                 SummaryItem('Sesiones', Fmt.integer(inPeriod.length)),
                 SummaryItem('Minutos', Fmt.integer(totalMin)),
-                SummaryItem('kcal estimadas', Fmt.integer(totalKcal)),
                 SummaryItem(
                   'Min por sesión',
                   Fmt.integer(totalMin / inPeriod.length),
@@ -138,17 +133,14 @@ class _ActivityTab extends StatelessWidget {
             const SizedBox(height: 12),
           ],
           ActivityMinutesChart(days: days, minutes: minutes),
-          const SizedBox(height: 12),
-          CaloriesLineChart(days: days, calories: kcal),
           if (inPeriod.isNotEmpty)
             ChartValues(
-              label: 'Ver minutos y calorías por fecha',
+              label: 'Ver minutos por fecha',
               values: [
                 for (final (index, date) in days.indexed)
                   (
                     label: Fmt.date(date),
-                    value:
-                        '${Fmt.integer(minutes[index])} min · ${Fmt.integer(kcal[index])} kcal estimadas',
+                    value: '${Fmt.integer(minutes[index])} min',
                   ),
               ],
             ),

@@ -35,6 +35,7 @@ class DashboardJournal extends StatelessWidget {
         .take(3);
     final progress =
         first == null ||
+            first.type == ChallengeType.calories ||
             activities.error != null ||
             hydration.error != null ||
             steps.error != null
@@ -63,7 +64,9 @@ class DashboardJournal extends StatelessWidget {
         else if (first != null) ...[
           const SizedBox(height: 8),
           Text(first.title, style: theme.titleMedium),
-          if (progress != null && first.target > 0) ...[
+          if (first.type == ChallengeType.calories)
+            const Text('Reto anterior sin estimación disponible.')
+          else if (progress != null && first.target > 0) ...[
             Text(
               '${Fmt.decimal(progress)} de ${Fmt.decimal(first.target)} ${first.type.unit}',
             ),

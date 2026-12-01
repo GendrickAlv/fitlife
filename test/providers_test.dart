@@ -183,7 +183,7 @@ void main() {
 
     expect(value(ChallengeType.workouts), 1);
     expect(value(ChallengeType.minutes), 30);
-    expect(value(ChallengeType.calories), 200);
+    expect(value(ChallengeType.calories), 0);
     expect(value(ChallengeType.water), 1.5);
     expect(value(ChallengeType.steps), 500);
 

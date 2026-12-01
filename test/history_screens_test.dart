@@ -55,7 +55,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('El título es obligatorio'), findsOneWidget);
-    expect(find.text('Introduce un número'), findsNWidgets(2));
+    expect(find.text('Introduce un número'), findsOneWidget);
   });
 
   testWidgets('ActivityFormScreen limpia el error del título al escribir '

@@ -264,7 +264,6 @@ class _ActivityTotals extends StatelessWidget {
       0,
       (sum, a) => sum + a.durationMinutes,
     );
-    final calories = activities.fold<int>(0, (sum, a) => sum + a.calories);
     final colors = AppColors.of(context).training;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -279,7 +278,6 @@ class _ActivityTotals extends StatelessWidget {
           children: [
             Text(Fmt.plural(activities.length, 'sesión', 'sesiones')),
             Text('${Fmt.integer(minutes)} min'),
-            Text('${Fmt.integer(calories)} kcal estimadas'),
           ],
         ),
       ),
@@ -353,9 +351,7 @@ class _ActivityTile extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
             title: Text(activity.title),
-            subtitle: Text(
-              '${Fmt.integer(activity.durationMinutes)} min · ${Fmt.integer(activity.calories)} kcal estimadas',
-            ),
+            subtitle: Text('${Fmt.integer(activity.durationMinutes)} min'),
             trailing: PopupMenuButton<bool>(
               tooltip: 'Opciones de ${activity.title}',
               onSelected: (edit) => edit ? onTap() : onDelete(),

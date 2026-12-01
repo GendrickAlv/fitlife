@@ -72,11 +72,11 @@ class ChallengesScreen extends StatelessWidget {
         .toList();
 
     double? progress(Challenge challenge) {
+      if (challenge.type == ChallengeType.calories) return null;
       final unavailable = switch (challenge.type) {
-        ChallengeType.workouts ||
-        ChallengeType.minutes ||
-        ChallengeType.calories =>
+        ChallengeType.workouts || ChallengeType.minutes =>
           activities.error != null || activities.isLoading,
+        ChallengeType.calories => true,
         ChallengeType.water => hydration.error != null || hydration.isLoading,
         ChallengeType.steps => steps.error != null || steps.isLoading,
       };
@@ -182,7 +182,6 @@ class ChallengesScreen extends StatelessWidget {
     ('15 L de agua', ChallengeType.water, 15),
     ('50.000 pasos', ChallengeType.steps, 50000),
     ('150 minutos activos', ChallengeType.minutes, 150),
-    ('2.000 kcal', ChallengeType.calories, 2000),
   ];
 }
 
@@ -204,9 +203,8 @@ class _ChallengeRow extends StatelessWidget {
     final theme = Theme.of(context);
     final result = value;
     final decimals = challenge.type == ChallengeType.water ? 1 : 0;
-    final unit = challenge.type == ChallengeType.calories
-        ? 'kcal estimadas'
-        : challenge.type.unit;
+    final isLegacyCalories = challenge.type == ChallengeType.calories;
+    final unit = challenge.type.unit;
     final range = DateUtilsX.startOfWeek(challenge.weekStart);
     final end = DateTime(range.year, range.month, range.day + 6);
     final target = Fmt.decimal(challenge.target, maxDecimals: decimals);
@@ -223,7 +221,10 @@ class _ChallengeRow extends StatelessWidget {
             ),
             if (challenge.description.isNotEmpty) Text(challenge.description),
             const SizedBox(height: 8),
-            if (result == null) ...[
+            if (isLegacyCalories) ...[
+              Text('Meta · $target $unit (registro manual anterior)'),
+              const Text('Reto anterior sin estimación disponible.'),
+            ] else if (result == null) ...[
               Text('Meta · $target $unit'),
               const Text('Progreso temporalmente no disponible.'),
             ] else ...[

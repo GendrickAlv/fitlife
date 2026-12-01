@@ -421,10 +421,6 @@ void main() {
         find.widgetWithText(TextFormField, 'Duración (min)'),
         '20',
       );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Calorías (kcal)'),
-        '0',
-      );
       await tester.tap(find.text('Añadir'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Desde la biblioteca'));

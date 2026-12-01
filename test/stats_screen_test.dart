@@ -115,7 +115,7 @@ void main() {
     await pumpStats(tester, withData: true);
     expect(find.text('Sesiones'), findsOneWidget);
     expect(find.text('Minutos por día'), findsOneWidget);
-    expect(find.text('Calorías por día'), findsOneWidget);
+    expect(find.text('Calorías por día'), findsNothing);
     await tester.scrollUntilVisible(
       find.text('Sesiones por categoría'),
       300,
@@ -184,14 +184,7 @@ void main() {
         of: find.byKey(const PageStorageKey('stats-activity')),
         matching: find.byType(Scrollable),
       );
-      await tester.scrollUntilVisible(
-        find.byType(LineChart),
-        150,
-        scrollable: activityScroll,
-      );
-      await tester.tap(find.byType(LineChart));
-      await tester.pump();
-      final values = find.text('Ver minutos y calorías por fecha');
+      final values = find.text('Ver minutos por fecha');
       await tester.scrollUntilVisible(values, 200, scrollable: activityScroll);
       await tester.tap(values);
       await tester.pumpAndSettle();
