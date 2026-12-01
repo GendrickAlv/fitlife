@@ -113,7 +113,7 @@ class ChallengesScreen extends StatelessWidget {
                 onRetry: provider.load,
               )
             else if (provider.isLoading && provider.challenges.isEmpty)
-              const Center(child: CircularProgressIndicator())
+              const LoadingNotice(label: 'Cargando desafíos')
             else if (provider.challenges.isEmpty)
               const EmptyState(
                 icon: Icons.emoji_events_outlined,

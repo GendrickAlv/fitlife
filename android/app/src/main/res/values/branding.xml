@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fitlife_launcher_background">#205344</color>
+    <color name="fitlife_normal_background">#F6F8F4</color>
 </resources>

@@ -1,0 +1,52 @@
+name: FitLife Quality
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Analyze & Test (Flutter 3.50.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies (enforce lockfile)
+        run: flutter pub get --enforce-lockfile
+
+      - name: Check Dart formatting on changed files
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff --name-only -z --no-renames --diff-filter=AMT "$BASE_SHA"...HEAD -- '*.dart' |
+            xargs -0 -r dart format --output=none --set-exit-if-changed --
+
+      - name: Run static analysis
+        run: flutter analyze --no-pub
+
+      - name: Run test suite
+        run: flutter test --no-pub --reporter expanded

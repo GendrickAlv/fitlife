@@ -3,10 +3,13 @@ import 'package:provider/provider.dart';
 
 import '../../core/routes.dart';
 import '../../core/utils/validators.dart';
+import '../../data/models/user_profile.dart';
 import '../../providers/profile_provider.dart';
+import '../../services/onboarding_service.dart';
 import '../../widgets/app_snack.dart';
 import '../../widgets/fit_life_layout.dart';
 import '../../widgets/section_header.dart';
+import '../onboarding/onboarding_flow.dart';
 
 /// Pantalla de perfil y ajustes.
 class SettingsScreen extends StatefulWidget {
@@ -27,6 +30,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _workouts;
   AutovalidateMode _autovalidate = AutovalidateMode.disabled;
   bool _saving = false;
+  bool _openingPreferences = false;
+
+  bool get _busy => _saving || _openingPreferences;
 
   @override
   void initState() {
@@ -74,7 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_busy) return;
     if (!_formKey.currentState!.validate()) {
       setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
       return;
@@ -103,7 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _changeTheme(ThemeMode mode) async {
     final provider = context.read<ProfileProvider>();
-    if (_saving || provider.themeMode == mode) return;
+    if (_busy || provider.themeMode == mode) return;
     setState(() => _saving = true);
     await provider.update(provider.profile.copyWith(themeMode: mode));
     if (!mounted) return;
@@ -113,12 +119,99 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  bool _hasUnsavedEdits(UserProfile p) {
+    final goalText = p.goalWeightKg == null ? '' : _num(p.goalWeightKg!);
+    return _name.text.trim() != p.name.trim() ||
+        _height.text.trim() != _num(p.heightCm) ||
+        _goalWeight.text.trim() != goalText ||
+        _water.text.trim() != '${p.dailyWaterGoalMl}' ||
+        _steps.text.trim() != '${p.dailyStepGoal}' ||
+        _workouts.text.trim() != '${p.weeklyWorkoutGoal}';
+  }
+
+  void _syncControllersFromProfile(UserProfile p) {
+    _name.text = p.name;
+    _height.text = _num(p.heightCm);
+    _goalWeight.text = p.goalWeightKg == null ? '' : _num(p.goalWeightKg!);
+    _water.text = '${p.dailyWaterGoalMl}';
+    _steps.text = '${p.dailyStepGoal}';
+    _workouts.text = '${p.weeklyWorkoutGoal}';
+  }
+
+  Future<void> _openPreferencesFlow() async {
+    if (_busy) return;
+    _openingPreferences = true;
+    try {
+      await _editPreferences();
+    } finally {
+      _openingPreferences = false;
+    }
+  }
+
+  Future<void> _editPreferences() async {
+    final provider = context.read<ProfileProvider>();
+    if (_hasUnsavedEdits(provider.profile)) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Tienes cambios sin guardar'),
+          content: const Text(
+            'Si abres la configuración asistida ahora se descartarán los cambios pendientes en este formulario.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Seguir editando'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Descartar y abrir'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || discard != true) return;
+      _syncControllersFromProfile(provider.profile);
+    }
+
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => const OnboardingFlow(isEditing: true),
+      ),
+    );
+    if (!mounted) return;
+    _syncControllersFromProfile(context.read<ProfileProvider>().profile);
+  }
+
+  Future<void> _changeSilhouette(
+    OnboardingService service,
+    SilhouetteStyle style,
+  ) async {
+    if (_busy || service.silhouetteStyle == style) return;
+    setState(() => _saving = true);
+    final ok = await service.setSilhouetteStyle(style);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (!ok) {
+      AppSnack.error(
+        context,
+        service.error ?? 'No se pudo guardar la silueta.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final themeMode = context.select<ProfileProvider, ThemeMode>(
       (p) => p.themeMode,
     );
+    OnboardingService? onboarding;
+    try {
+      onboarding = context.watch<OnboardingService>();
+    } on ProviderNotFoundException {
+      onboarding = null;
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Perfil y ajustes')),
       body: PageWidth(
@@ -244,7 +337,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                 ],
               ),
+              if (onboarding != null) ...[
+                const SectionHeader(title: 'Silueta en Inicio'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final style in SilhouetteStyle.values)
+                      ChoiceChip(
+                        label: Text(style.label),
+                        selected: onboarding.silhouetteStyle == style,
+                        onSelected: _saving
+                            ? null
+                            : (_) => _changeSilhouette(onboarding!, style),
+                      ),
+                  ],
+                ),
+              ],
               const SectionHeader(title: 'Aplicación'),
+              if (onboarding != null) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.tune_outlined),
+                  title: const Text('Completar perfil y bienvenida'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _openPreferencesFlow,
+                ),
+                const Divider(),
+              ],
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.directions_walk_outlined),

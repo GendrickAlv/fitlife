@@ -4,7 +4,7 @@ Hoy abre en la fecha local y selecciona Hidratación. Conserva la fecha, el modo
 
 ## Calendario y registro
 
-- La semana de la fecha elegida se genera de lunes a domingo con las iniciales L M M J V S D y los números reales. El control anuncia la fecha completa, el estado de actividad y la selección. Una o más sesiones vuelven verde el día. El borde permanece ligado a la selección y el subrayado a hoy.
+- La semana de la fecha elegida se genera de lunes a domingo con las iniciales L M W J V S D y los números reales. El control anuncia la fecha completa en español, el estado de actividad y la selección. Una o más sesiones vuelven verde el día. El borde permanece ligado a la selección y el subrayado a hoy.
 - Se puede tocar una fecha de la semana o elegir una fecha desde 2000 hasta hoy en el calendario. Los días futuros quedan deshabilitados. Volver a hoy conserva el modo. Al cruzar la medianoche o reanudar la app, el panel ajusta la definición de hoy y conserva cualquier fecha histórica válida.
 - Consultar días o modos ejercita lecturas locales. Los formularios de peso, actividad y agua heredan la fecha seleccionada y permiten revisarla antes de guardar. Si se consulta un día anterior, el atajo de agua ofrece una toma con fecha explícita. El botón del sensor se etiqueta Ver sensor de hoy.
 
@@ -26,3 +26,5 @@ El botón +250 ml queda deshabilitado mientras se procesa una toma. El guardado 
 ## Composición y acceso
 
 La maqueta del equipo da la composición del encabezado, la semana, el centro y las cuatro pestañas. La implementación expande el selector activo en su propia fila. A 320 dp o con texto ampliado, conserva cuatro objetivos táctiles y desplaza el valor activo a una franja debajo. Cada icono dispone de etiqueta en la semántica y de tooltip. La silueta se dibuja con un `CustomPainter` y se excluye de la semántica para que el valor se lea una vez en el selector. La animación de las anchuras comparte el espacio disponible al ajustar la ventana. [Maqueta aprobada](references/HOME_APPROVED.png) · [Sistema de diseño](../DESIGN_SYSTEM.md)
+
+**Bienestar** aparece después del resumen de actividad y retos. La tarjeta abre el detalle del consejo destacado y **Ver todos** abre el catálogo como pantalla secundaria. Ambos usan el día local del dispositivo al abrirse, incluso si el calendario de Hoy muestra una fecha anterior. Las fichas se cargan del catálogo incluido en la app. [Informe F06](../workstreams/F06_WELLNESS_REPORT.md#6-integración-en-hoy)

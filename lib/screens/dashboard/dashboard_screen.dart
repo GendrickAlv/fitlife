@@ -8,14 +8,17 @@ import '../../core/routes.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/water_entry.dart';
+import '../../features/wellness/wellness.dart';
 import '../../providers/activity_provider.dart';
 import '../../providers/challenge_provider.dart';
 import '../../providers/hydration_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/step_provider.dart';
 import '../../providers/weight_provider.dart';
+import '../../services/onboarding_service.dart';
 import '../../widgets/app_snack.dart';
 import '../../widgets/fit_life_layout.dart';
+import '../../widgets/section_header.dart';
 import '../history/activity_form_screen.dart';
 import '../hydration/water_form_sheet.dart';
 import '../routines/routines_screen.dart';
@@ -29,8 +32,14 @@ import 'week_strip.dart';
 
 /// Resumen diario. Consultar una fecha o métrica no escribe datos.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, this.onOpenTraining, this.clock});
+  const DashboardScreen({
+    super.key,
+    this.isActive = true,
+    this.onOpenTraining,
+    this.clock,
+  });
 
+  final bool isActive;
   final VoidCallback? onOpenTraining;
   final DateTime Function()? clock;
 
@@ -50,6 +59,14 @@ class _DashboardScreenState extends State<DashboardScreen>
   DateTime get _now => (widget.clock ?? DateTime.now)();
   bool get _isToday => DateUtilsX.isSameDay(_selectedDate, _today);
 
+  SilhouetteStyle _silhouetteStyle(BuildContext context) {
+    try {
+      return context.watch<OnboardingService>().silhouetteStyle;
+    } on ProviderNotFoundException {
+      return SilhouetteStyle.neutral;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +81,15 @@ class _DashboardScreenState extends State<DashboardScreen>
     WidgetsBinding.instance.removeObserver(this);
     _midnight?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant DashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _syncToday();
+      _scheduleMidnight();
+    }
   }
 
   @override
@@ -175,6 +201,11 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (DateUtilsX.startOfDay(_now) != _today) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncToday();
+      });
+    }
     final activities = context.watch<ActivityProvider>();
     final water = context.watch<HydrationProvider>();
     final weight = context.watch<WeightProvider>();
@@ -247,6 +278,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         ? const DashboardReading('Sin datos disponibles')
         : reading;
     final theme = Theme.of(context);
+    final wellnessTip = WellnessCatalog.featuredTipForDate(clock: _today);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -256,7 +288,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 Row(
                   children: [
@@ -318,6 +350,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     child: BodySilhouette(
                       metric: _metric,
                       fraction: visible.fraction,
+                      style: _silhouetteStyle(context),
                     ),
                   ),
                 ),
@@ -368,6 +401,19 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ),
                 const SizedBox(height: 24),
                 DashboardJournal(date: _selectedDate),
+                if (wellnessTip != null) ...[
+                  SectionHeader(
+                    title: 'Bienestar',
+                    actionLabel: 'Ver todos',
+                    onAction: () =>
+                        _open(WellnessCatalogScreen(currentDate: _today)),
+                  ),
+                  FeaturedWellnessCard(
+                    tip: wellnessTip,
+                    onTap: () =>
+                        _open(WellnessTipDetailScreen(tip: wellnessTip)),
+                  ),
+                ],
               ],
             ),
           ),
