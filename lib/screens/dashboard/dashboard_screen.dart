@@ -20,12 +20,12 @@ import '../../providers/weight_unit_provider.dart';
 import '../../services/onboarding_service.dart';
 import '../../widgets/app_snack.dart';
 import '../../widgets/fit_life_layout.dart';
-import '../../widgets/section_header.dart';
 import '../history/activity_form_screen.dart';
 import '../hydration/water_form_sheet.dart';
 import '../routines/routines_screen.dart';
 import '../weight/weight_form_screen.dart';
 import 'body_silhouette.dart';
+import 'compact_wellness_tip_card.dart';
 import 'dashboard_journal.dart';
 import 'dashboard_metrics.dart';
 import 'dashboard_reading.dart';
@@ -334,7 +334,17 @@ class _DashboardScreenState extends State<DashboardScreen>
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 8),
+                if (wellnessTip != null) ...[
+                  const SizedBox(height: 12),
+                  CompactWellnessTipCard(
+                    tip: wellnessTip,
+                    onOpenDetail: () =>
+                        _open(WellnessTipDetailScreen(tip: wellnessTip)),
+                    onOpenCatalog: () =>
+                        _open(WellnessCatalogScreen(currentDate: _today)),
+                  ),
+                ],
+                const SizedBox(height: 12),
                 WeekStrip(
                   today: _today,
                   selected: _selectedDate,
@@ -407,19 +417,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ),
                 const SizedBox(height: 24),
                 DashboardJournal(date: _selectedDate),
-                if (wellnessTip != null) ...[
-                  SectionHeader(
-                    title: 'Bienestar',
-                    actionLabel: 'Ver todos',
-                    onAction: () =>
-                        _open(WellnessCatalogScreen(currentDate: _today)),
-                  ),
-                  FeaturedWellnessCard(
-                    tip: wellnessTip,
-                    onTap: () =>
-                        _open(WellnessTipDetailScreen(tip: wellnessTip)),
-                  ),
-                ],
               ],
             ),
           ),

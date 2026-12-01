@@ -265,10 +265,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('3 / 3 sesiones'), findsOneWidget);
       expect(find.text('Sesiones de la semana'), findsOneWidget);
-      await tester.ensureVisible(find.text('Reto de prueba'));
+      await tester.scrollUntilVisible(
+        find.text('Reto de prueba'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Reto de prueba'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      await tester.ensureVisible(find.text('Carrera test'));
+      await tester.scrollUntilVisible(
+        find.text('Carrera test'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Carrera test'), findsOneWidget);
       expect(hydration.entries.length, 2);
       expect(tester.takeException(), isNull);
@@ -314,7 +322,11 @@ void main() {
         final historical = find.text(
           'Registrar para ${Fmt.shortDay(yesterday)}',
         );
-        await tester.ensureVisible(historical);
+        await tester.scrollUntilVisible(
+          historical,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.tap(historical);
         await tester.pumpAndSettle();
         expect(find.text(Fmt.date(yesterday)), findsOneWidget);

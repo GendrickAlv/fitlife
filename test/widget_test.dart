@@ -4,7 +4,9 @@ import 'package:fitlife/data/repositories/profile_repository.dart';
 import 'package:fitlife/features/wellness/wellness.dart';
 import 'package:fitlife/screens/challenges/challenge_form_screen.dart';
 import 'package:fitlife/screens/challenges/challenges_screen.dart';
+import 'package:fitlife/screens/dashboard/compact_wellness_tip_card.dart';
 import 'package:fitlife/screens/dashboard/dashboard_screen.dart';
+import 'package:fitlife/screens/dashboard/week_strip.dart';
 import 'package:fitlife/screens/history/activity_form_screen.dart';
 import 'package:fitlife/screens/hydration/hydration_screen.dart';
 import 'package:fitlife/screens/routines/routine_form_screen.dart';
@@ -86,14 +88,32 @@ void main() {
           final homeScroll = find
               .descendant(of: home, matching: find.byType(Scrollable))
               .first;
-          final featured = find.byType(FeaturedWellnessCard);
+          final homeCardFinder = find.byType(CompactWellnessTipCard);
+          final catalogCardType = find.byType(FeaturedWellnessCard);
           final catalogAction = find.widgetWithText(TextButton, 'Ver todos');
-          await tester.scrollUntilVisible(
-            catalogAction,
-            250,
-            scrollable: homeScroll,
-          );
-          await tester.pumpAndSettle();
+          expect(homeCardFinder, findsOneWidget);
+          expect(catalogCardType, findsNothing);
+          final cardTopBeforeScroll = tester.getTopLeft(homeCardFinder).dy;
+          if (find.byType(WeekStrip).evaluate().isNotEmpty) {
+            expect(
+              cardTopBeforeScroll,
+              lessThan(tester.getTopLeft(find.byType(WeekStrip)).dy),
+            );
+          } else {
+            await tester.scrollUntilVisible(
+              find.byType(WeekStrip),
+              150,
+              scrollable: homeScroll,
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(WeekStrip), findsOneWidget);
+            await tester.scrollUntilVisible(
+              homeCardFinder,
+              -150,
+              scrollable: homeScroll,
+            );
+            await tester.pumpAndSettle();
+          }
           expect(
             tester.getSize(catalogAction).height,
             greaterThanOrEqualTo(48),
@@ -102,7 +122,10 @@ void main() {
           final dailyTip = WellnessCatalog.featuredTipForDate()!;
           await tapAndSettle(tester, catalogAction);
           final catalog = find.byType(WellnessCatalogScreen);
-          final catalogCard = find.descendant(of: catalog, matching: featured);
+          final catalogCard = find.descendant(
+            of: catalog,
+            matching: catalogCardType,
+          );
           expect(
             tester.widget<FeaturedWellnessCard>(catalogCard).tip.id,
             dailyTip.id,
@@ -110,18 +133,16 @@ void main() {
           expect(Theme.of(tester.element(catalog)).brightness, brightness);
           await back(tester);
 
-          await tester.scrollUntilVisible(
-            featured,
-            250,
-            scrollable: homeScroll,
+          final homeCard = tester.widget<CompactWellnessTipCard>(
+            homeCardFinder,
           );
-          await tester.pumpAndSettle();
-          final homeCard = tester.widget<FeaturedWellnessCard>(featured);
           expect(homeCard.tip.id, dailyTip.id);
-          expect(Theme.of(tester.element(featured)).brightness, brightness);
-          final cardAction = find.descendant(
-            of: featured,
-            matching: find.byType(InkWell),
+          expect(
+            Theme.of(tester.element(homeCardFinder)).brightness,
+            brightness,
+          );
+          final cardAction = find.byKey(
+            const ValueKey('compact_wellness_tip_action'),
           );
           expect(tester.getSize(cardAction).height, greaterThanOrEqualTo(48));
           expect(
@@ -130,7 +151,7 @@ void main() {
           );
 
           final cardTitle = find.descendant(
-            of: featured,
+            of: homeCardFinder,
             matching: find.text(dailyTip.title),
           );
           await tester.ensureVisible(cardTitle);
@@ -145,7 +166,7 @@ void main() {
           expect(Theme.of(tester.element(detail)).brightness, brightness);
           await back(tester);
 
-          expect(find.byType(DashboardScreen), findsOneWidget);
+          expect(home, findsOneWidget);
           expect(find.byType(NavigationDestination), findsNWidgets(4));
         } finally {
           semantics.dispose();
