@@ -6,25 +6,40 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/weight_unit.dart';
 import '../../data/models/weight_entry.dart';
 
 /// Gráfico de mediciones registradas con una referencia opcional.
 class WeightChart extends StatelessWidget {
   /// Crea el gráfico. [entries] debe estar en orden cronológico ascendente.
-  const WeightChart({super.key, required this.entries, this.goalKg});
+  const WeightChart({
+    super.key,
+    required this.entries,
+    this.goalKg,
+    this.unit = WeightUnit.kg,
+  });
 
   /// Registros (más antiguo primero).
   final List<WeightEntry> entries;
 
-  /// Peso objetivo para la línea punteada.
+  /// Peso objetivo para la línea punteada (en kg canónicos).
   final double? goalKg;
+
+  /// Unidad de visualización.
+  final WeightUnit unit;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final showLabels = MediaQuery.textScalerOf(context).scale(12) <= 16;
-    final values = [for (final e in entries) e.weightKg, ?goalKg];
+    final goalDisplay = goalKg == null
+        ? null
+        : WeightUnits.kgToDisplay(goalKg!, unit);
+    final values = [
+      for (final e in entries) WeightUnits.kgToDisplay(e.weightKg, unit),
+      ?goalDisplay,
+    ];
     final lo = values.reduce(math.min);
     final hi = values.reduce(math.max);
     final pad = math.max(1.0, (hi - lo) * 0.2);
@@ -105,9 +120,9 @@ class WeightChart extends StatelessWidget {
           ),
           extraLinesData: ExtraLinesData(
             horizontalLines: [
-              if (goalKg != null)
+              if (goalDisplay != null)
                 HorizontalLine(
-                  y: goalKg!,
+                  y: goalDisplay,
                   color: scheme.tertiary,
                   strokeWidth: 1.5,
                   dashArray: const [6, 4],
@@ -129,7 +144,7 @@ class WeightChart extends StatelessWidget {
                 for (final s in spots)
                   LineTooltipItem(
                     '${Fmt.date(entries[s.x.round()].date)}\n'
-                    '${Fmt.kg(s.y)}',
+                    '${WeightUnits.formatDisplayValue(s.y, unit)}',
                     TextStyle(
                       color: scheme.onInverseSurface,
                       fontWeight: FontWeight.w600,
@@ -142,7 +157,10 @@ class WeightChart extends StatelessWidget {
             LineChartBarData(
               spots: [
                 for (var i = 0; i < entries.length; i++)
-                  FlSpot(i.toDouble(), entries[i].weightKg),
+                  FlSpot(
+                    i.toDouble(),
+                    WeightUnits.kgToDisplay(entries[i].weightKg, unit),
+                  ),
               ],
               color: AppColors.of(context).weight.accent,
               barWidth: 3,

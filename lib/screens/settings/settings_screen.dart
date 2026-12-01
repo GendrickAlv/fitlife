@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../core/routes.dart';
 import '../../core/utils/validators.dart';
+import '../../core/utils/weight_unit.dart';
 import '../../data/models/user_profile.dart';
 import '../../providers/profile_provider.dart';
+import '../../providers/weight_unit_provider.dart';
 import '../../services/onboarding_service.dart';
 import '../../widgets/app_snack.dart';
 import '../../widgets/fit_life_layout.dart';
@@ -28,6 +30,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _water;
   late final TextEditingController _steps;
   late final TextEditingController _workouts;
+  late WeightUnit _goalUnit;
+  double? _canonicalGoalWeightKg;
+  String _initialGoalWeightText = '';
   AutovalidateMode _autovalidate = AutovalidateMode.disabled;
   bool _saving = false;
   bool _openingPreferences = false;
@@ -38,11 +43,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     final p = context.read<ProfileProvider>().profile;
+    _goalUnit = WeightUnitProvider.readOf(context);
+    _canonicalGoalWeightKg = p.goalWeightKg;
+    _initialGoalWeightText = p.goalWeightKg == null
+        ? ''
+        : WeightUnits.formatInput(p.goalWeightKg!, _goalUnit);
     _name = TextEditingController(text: p.name)..addListener(_onName);
     _height = TextEditingController(text: _num(p.heightCm));
-    _goalWeight = TextEditingController(
-      text: p.goalWeightKg == null ? '' : _num(p.goalWeightKg!),
-    );
+    _goalWeight = TextEditingController(text: _initialGoalWeightText);
     _water = TextEditingController(text: '${p.dailyWaterGoalMl}');
     _steps = TextEditingController(text: '${p.dailyStepGoal}');
     _workouts = TextEditingController(text: '${p.weeklyWorkoutGoal}');
@@ -74,10 +82,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return (first + second).toUpperCase();
   }
 
-  String? _validateGoalWeight(String? v) {
-    if (v == null || v.trim().isEmpty) return null;
-    return Validators.numberInRange(20, 400)(v);
-  }
+  String? _validateGoalWeight(String? v) => WeightUnits.validator(
+    unit: _goalUnit,
+    minKg: 20,
+    maxKg: 400,
+    optional: true,
+  )(v);
 
   Future<void> _save() async {
     if (_busy) return;
@@ -88,10 +98,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _saving = true);
     final provider = context.read<ProfileProvider>();
     final goalText = _goalWeight.text.trim();
+    final resolvedGoalKg = goalText.isEmpty
+        ? null
+        : WeightUnits.resolveCanonicalKg(
+            rawText: goalText,
+            unit: _goalUnit,
+            originalKg: _canonicalGoalWeightKg,
+            initialFormatted: _initialGoalWeightText,
+          );
     final updated = provider.profile.copyWith(
       name: _name.text.trim(),
       heightCm: Validators.parseNumber(_height.text)!,
-      goalWeightKg: goalText.isEmpty ? null : Validators.parseNumber(goalText),
+      goalWeightKg: resolvedGoalKg,
       clearGoalWeight: goalText.isEmpty,
       dailyWaterGoalMl: Validators.parseNumber(_water.text)!.toInt(),
       dailyStepGoal: Validators.parseNumber(_steps.text)!.toInt(),
@@ -99,11 +117,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     await provider.update(updated);
     if (!mounted) return;
-    setState(() => _saving = false);
+    setState(() {
+      _saving = false;
+      if (provider.error == null) {
+        _canonicalGoalWeightKg = updated.goalWeightKg;
+        _initialGoalWeightText = updated.goalWeightKg == null
+            ? ''
+            : WeightUnits.formatInput(updated.goalWeightKg!, _goalUnit);
+      }
+    });
     if (provider.error != null) {
       AppSnack.error(context, provider.error!);
     } else {
       AppSnack.success(context, 'Perfil guardado');
+    }
+  }
+
+  Future<void> _changeWeightUnit(
+    WeightUnitProvider provider,
+    WeightUnit next,
+  ) async {
+    if (_busy || provider.unit == next) return;
+    setState(() => _saving = true);
+    final ok = await provider.setUnit(next);
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      if (ok) {
+        final previousUnit = _goalUnit;
+        _goalUnit = next;
+        final currentText = _goalWeight.text.trim();
+        final newInitial = _canonicalGoalWeightKg == null
+            ? ''
+            : WeightUnits.formatInput(_canonicalGoalWeightKg!, next);
+        if (currentText.isEmpty) {
+          _initialGoalWeightText = newInitial;
+        } else if (_canonicalGoalWeightKg != null &&
+            currentText == _initialGoalWeightText) {
+          _initialGoalWeightText = newInitial;
+          _goalWeight.text = newInitial;
+        } else {
+          final parsed = Validators.parseNumber(currentText);
+          if (parsed != null && parsed.isFinite) {
+            final kg = WeightUnits.displayToKg(parsed, previousUnit);
+            _goalWeight.text = WeightUnits.formatInput(kg, next);
+          }
+          _initialGoalWeightText = newInitial;
+        }
+      }
+    });
+    if (!ok) {
+      AppSnack.error(
+        context,
+        provider.error ?? 'No se pudo guardar la unidad de peso.',
+      );
     }
   }
 
@@ -120,7 +187,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   bool _hasUnsavedEdits(UserProfile p) {
-    final goalText = p.goalWeightKg == null ? '' : _num(p.goalWeightKg!);
+    final goalText = p.goalWeightKg == null
+        ? ''
+        : WeightUnits.formatInput(p.goalWeightKg!, _goalUnit);
     return _name.text.trim() != p.name.trim() ||
         _height.text.trim() != _num(p.heightCm) ||
         _goalWeight.text.trim() != goalText ||
@@ -130,9 +199,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _syncControllersFromProfile(UserProfile p) {
+    _canonicalGoalWeightKg = p.goalWeightKg;
+    _initialGoalWeightText = p.goalWeightKg == null
+        ? ''
+        : WeightUnits.formatInput(p.goalWeightKg!, _goalUnit);
     _name.text = p.name;
     _height.text = _num(p.heightCm);
-    _goalWeight.text = p.goalWeightKg == null ? '' : _num(p.goalWeightKg!);
+    _goalWeight.text = _initialGoalWeightText;
     _water.text = '${p.dailyWaterGoalMl}';
     _steps.text = '${p.dailyStepGoal}';
     _workouts.text = '${p.weeklyWorkoutGoal}';
@@ -212,6 +285,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } on ProviderNotFoundException {
       onboarding = null;
     }
+    WeightUnitProvider? weightUnitProvider;
+    try {
+      weightUnitProvider = context.watch<WeightUnitProvider>();
+    } on ProviderNotFoundException {
+      weightUnitProvider = null;
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Perfil y ajustes')),
       body: PageWidth(
@@ -282,7 +361,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 fieldKey: const ValueKey('goal_weight_field'),
                 controller: _goalWeight,
                 label: 'Peso objetivo (opcional)',
-                suffix: 'kg',
+                suffix: _goalUnit.symbol,
                 icon: Icons.flag_outlined,
                 validator: _validateGoalWeight,
               ),
@@ -320,6 +399,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: const Icon(Icons.save_outlined),
                 label: const Text('Guardar'),
               ),
+              if (weightUnitProvider != null) ...[
+                const SectionHeader(title: 'Unidad de peso'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final unit in WeightUnit.values)
+                      ChoiceChip(
+                        key: ValueKey('weight_unit_${unit.name}'),
+                        label: Text(unit.label),
+                        selected: weightUnitProvider.unit == unit,
+                        onSelected: _saving
+                            ? null
+                            : (_) =>
+                                  _changeWeightUnit(weightUnitProvider!, unit),
+                      ),
+                  ],
+                ),
+              ],
               const SectionHeader(title: 'Tema'),
               Wrap(
                 spacing: 8,

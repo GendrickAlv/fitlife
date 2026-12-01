@@ -20,6 +20,7 @@ import 'providers/profile_provider.dart';
 import 'providers/routine_provider.dart';
 import 'providers/step_provider.dart';
 import 'providers/weight_provider.dart';
+import 'providers/weight_unit_provider.dart';
 import 'screens/onboarding/onboarding_gate.dart';
 import 'services/onboarding_service.dart';
 
@@ -67,6 +68,10 @@ class FitLifeApp extends StatelessWidget {
         ChangeNotifierProvider(
           lazy: false,
           create: (_) => ProfileProvider(const ProfileRepository())..load(),
+        ),
+        ChangeNotifierProvider(
+          lazy: false,
+          create: (_) => WeightUnitProvider()..load(),
         ),
         ChangeNotifierProvider(
           lazy: false,

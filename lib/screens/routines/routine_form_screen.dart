@@ -5,8 +5,10 @@ import '../../providers/mutation_result.dart';
 import '../../core/constants.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
+import '../../core/utils/weight_unit.dart';
 import '../../data/models/routine.dart';
 import '../../providers/routine_provider.dart';
+import '../../providers/weight_unit_provider.dart';
 import '../../widgets/fit_life_layout.dart';
 import '../../widgets/app_snack.dart';
 import 'exercise_sheet.dart';
@@ -429,7 +431,12 @@ class _ExercisesSection extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  subtitle: Text(exerciseSummary(exercises[i])),
+                  subtitle: Text(
+                    exerciseSummary(
+                      exercises[i],
+                      unit: WeightUnitProvider.watchOf(context),
+                    ),
+                  ),
                   onTap: () => onEdit(i),
                   trailing: IconButton(
                     tooltip: 'Quitar ejercicio',
@@ -446,7 +453,7 @@ class _ExercisesSection extends StatelessWidget {
 
 /// Resumen legible de un ejercicio según su tipo de medida:
 /// "3 x 12 · 20 kg · descanso 60 s", "3 x 30 s" o "1 x 2,5 km".
-String exerciseSummary(Exercise e) {
+String exerciseSummary(Exercise e, {WeightUnit unit = WeightUnit.kg}) {
   final parts = <String>[
     switch (e.tracking) {
       ExerciseTracking.repetitions => '${e.sets} x ${e.reps}',
@@ -457,7 +464,7 @@ String exerciseSummary(Exercise e) {
     },
   ];
   if (e.weightKg != null && e.tracking == ExerciseTracking.repetitions) {
-    parts.add('${Fmt.decimal(e.weightKg!, maxDecimals: 2)} kg');
+    parts.add(WeightUnits.formatLoad(e.weightKg!, unit));
   }
   if (e.restSeconds != null) {
     parts.add('descanso ${Fmt.integer(e.restSeconds!)} s');

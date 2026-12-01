@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/weight_unit.dart';
 import '../../data/models/weight_entry.dart';
 
 /// Última medición y cambios en lenguaje neutral.
@@ -12,12 +13,14 @@ class WeightSummaryCard extends StatelessWidget {
     required this.change,
     required this.bmi,
     required this.goalKg,
+    this.unit = WeightUnit.kg,
   });
 
   final WeightEntry latest;
   final double? change;
   final double? bmi;
   final double? goalKg;
+  final WeightUnit unit;
 
   @override
   Widget build(BuildContext context) {
@@ -34,17 +37,22 @@ class WeightSummaryCard extends StatelessWidget {
           children: [
             Text('Peso actual', style: text.titleMedium),
             const SizedBox(height: 4),
-            Text(Fmt.kg(latest.weightKg), style: text.displaySmall),
+            Text(
+              WeightUnits.formatWeight(latest.weightKg, unit),
+              style: text.displaySmall,
+            ),
             Text(Fmt.date(latest.date)),
             const SizedBox(height: 8),
             if (difference == null)
               const Text('Se necesitan más registros para ver un cambio.')
             else
               Text(
-                'Cambio desde el primer registro · ${signedWeight(difference)}',
+                'Cambio desde el primer registro · ${signedWeight(difference, unit: unit)}',
               ),
             if (currentGoal != null && currentGoal.isFinite && currentGoal > 0)
-              Text('Meta personal · ${Fmt.kg(currentGoal)}'),
+              Text(
+                'Meta personal · ${WeightUnits.formatWeight(currentGoal, unit)}',
+              ),
             if (bodyMassIndex != null && bodyMassIndex.isFinite) ...[
               const SizedBox(height: 8),
               Text(
@@ -60,7 +68,5 @@ class WeightSummaryCard extends StatelessWidget {
   }
 }
 
-String signedWeight(double delta) {
-  if (delta.abs() < 0.05) return Fmt.kg(0);
-  return '${delta < 0 ? '−' : '+'}${Fmt.kg(delta.abs())}';
-}
+String signedWeight(double delta, {WeightUnit unit = WeightUnit.kg}) =>
+    WeightUnits.formatSignedDelta(delta, unit);

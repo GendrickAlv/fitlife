@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/routes.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/weight_unit.dart';
 import '../../data/models/water_entry.dart';
 import '../../features/wellness/wellness.dart';
 import '../../providers/activity_provider.dart';
@@ -15,6 +16,7 @@ import '../../providers/hydration_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/step_provider.dart';
 import '../../providers/weight_provider.dart';
+import '../../providers/weight_unit_provider.dart';
 import '../../services/onboarding_service.dart';
 import '../../widgets/app_snack.dart';
 import '../../widgets/fit_life_layout.dart';
@@ -239,7 +241,11 @@ class _DashboardScreenState extends State<DashboardScreen>
         weight.error,
         weight.load,
         weight.entries.isNotEmpty,
-        _weightReading(weight, goalsKnown ? pref.goalWeightKg : null),
+        _weightReading(
+          weight,
+          goalsKnown ? pref.goalWeightKg : null,
+          WeightUnitProvider.watchOf(context),
+        ),
       ),
       DashboardMetric.steps => (
         steps.isLoading,
@@ -422,15 +428,21 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  DashboardReading _weightReading(WeightProvider provider, double? goal) {
+  DashboardReading _weightReading(
+    WeightProvider provider,
+    double? goal,
+    WeightUnit unit,
+  ) {
     final entry = latestWeightThrough(provider.entries, _selectedDate);
     final detail = [
       if (entry != null) 'Medido el ${Fmt.date(entry.date)}',
       if (goal != null && goal.isFinite && goal > 0)
-        'Meta actual: ${Fmt.kg(goal)}',
+        'Meta actual: ${WeightUnits.formatWeight(goal, unit)}',
     ].join(' · ');
     return DashboardReading(
-      entry == null ? 'Sin registro' : Fmt.kg(entry.weightKg),
+      entry == null
+          ? 'Sin registro'
+          : WeightUnits.formatWeight(entry.weightKg, unit),
       detail: detail.isEmpty ? null : detail,
     );
   }

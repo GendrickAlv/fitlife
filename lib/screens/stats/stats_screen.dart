@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 import '../../core/routes.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/weight_unit.dart';
 import '../../providers/activity_provider.dart';
 import '../../providers/hydration_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/weight_provider.dart';
+import '../../providers/weight_unit_provider.dart';
 import '../../widgets/chart_values.dart';
 import '../../widgets/fit_life_layout.dart';
 import 'stats_metrics.dart';
@@ -161,6 +163,7 @@ class _WeightTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<WeightProvider>();
     final pref = context.watch<ProfileProvider>();
+    final unit = WeightUnitProvider.watchOf(context);
     final target = pref.profile.goalWeightKg;
     final goal =
         !pref.isLoading &&
@@ -199,22 +202,40 @@ class _WeightTab extends StatelessWidget {
               items: [
                 SummaryItem(
                   'Mínimo',
-                  Fmt.kg(values.reduce((a, b) => a < b ? a : b)),
+                  WeightUnits.formatWeight(
+                    values.reduce((a, b) => a < b ? a : b),
+                    unit,
+                  ),
                 ),
                 SummaryItem(
                   'Máximo',
-                  Fmt.kg(values.reduce((a, b) => a > b ? a : b)),
+                  WeightUnits.formatWeight(
+                    values.reduce((a, b) => a > b ? a : b),
+                    unit,
+                  ),
                 ),
                 SummaryItem(
                   'Promedio',
-                  Fmt.kg(values.reduce((a, b) => a + b) / values.length),
+                  WeightUnits.formatWeight(
+                    values.reduce((a, b) => a + b) / values.length,
+                    unit,
+                  ),
                 ),
-                if (goal != null) SummaryItem('Meta personal', Fmt.kg(goal)),
+                if (goal != null)
+                  SummaryItem(
+                    'Meta personal',
+                    WeightUnits.formatWeight(goal, unit),
+                  ),
               ],
             ),
             const SizedBox(height: 12),
           ],
-          WeightLineChart(days: days, weights: weights, goalKg: goal),
+          WeightLineChart(
+            days: days,
+            weights: weights,
+            goalKg: goal,
+            unit: unit,
+          ),
           if (values.isNotEmpty)
             ChartValues(
               label: 'Ver mediciones por fecha',
@@ -224,7 +245,7 @@ class _WeightTab extends StatelessWidget {
                     label: Fmt.date(date),
                     value: weights[index] == null
                         ? 'Sin medición'
-                        : Fmt.kg(weights[index]!),
+                        : WeightUnits.formatWeight(weights[index]!, unit),
                   ),
               ],
             ),

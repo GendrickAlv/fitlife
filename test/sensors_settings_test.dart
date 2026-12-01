@@ -168,7 +168,7 @@ void main() {
     expect(find.text('Debe estar entre 500 y 6000'), findsOneWidget);
     expect(find.text('Debe estar entre 1000 y 50000'), findsOneWidget);
     expect(find.text('Debe estar entre 1 y 14'), findsOneWidget);
-    expect(find.text('Debe estar entre 20 y 400'), findsOneWidget);
+    expect(find.text('Debe estar entre 20 y 400 kg'), findsOneWidget);
 
     await tester.enterText(find.byKey(const ValueKey('name_field')), 'Ana Gil');
     await tester.enterText(find.byKey(const ValueKey('height_field')), '165');

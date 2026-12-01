@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../providers/mutation_result.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/weight_unit.dart';
 import '../../data/models/weight_entry.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/weight_provider.dart';
+import '../../providers/weight_unit_provider.dart';
 import '../../widgets/app_snack.dart';
 import '../../widgets/chart_values.dart';
 import '../../widgets/confirm_dialog.dart';
@@ -67,6 +69,7 @@ class _WeightScreenState extends State<WeightScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<WeightProvider>();
     final profile = context.watch<ProfileProvider>();
+    final unit = WeightUnitProvider.watchOf(context);
     final goal = profile.profile.goalWeightKg;
     final validGoal =
         !profile.isLoading &&
@@ -86,13 +89,19 @@ class _WeightScreenState extends State<WeightScreen> {
           itemCount: entries.length + 1,
           itemBuilder: (context, index) {
             if (index == 0) {
-              return _overview(provider, profile.profile.heightCm, validGoal);
+              return _overview(
+                provider,
+                profile.profile.heightCm,
+                validGoal,
+                unit,
+              );
             }
             final entry = entries[index - 1];
             final previous = index < entries.length ? entries[index] : null;
             return _WeightRow(
               key: ValueKey(entry.id),
               entry: entry,
+              unit: unit,
               delta: previous == null
                   ? null
                   : entry.weightKg - previous.weightKg,
@@ -106,7 +115,12 @@ class _WeightScreenState extends State<WeightScreen> {
     );
   }
 
-  Widget _overview(WeightProvider provider, double height, double? goal) {
+  Widget _overview(
+    WeightProvider provider,
+    double height,
+    double? goal,
+    WeightUnit unit,
+  ) {
     final entries = provider.entries;
     final latest = provider.latest;
     final text = Theme.of(context).textTheme;
@@ -141,6 +155,7 @@ class _WeightScreenState extends State<WeightScreen> {
             change: provider.changeSinceFirst,
             bmi: provider.bmi(height),
             goalKg: goal,
+            unit: unit,
           ),
           const SizedBox(height: 12),
         ],
@@ -156,14 +171,17 @@ class _WeightScreenState extends State<WeightScreen> {
             child: Text('Evolución', style: text.titleLarge),
           ),
           Text(
-            'Mediciones en kg · ${Fmt.date(recent.first.date)} a ${Fmt.date(recent.last.date)}',
+            'Mediciones en ${unit.symbol} · ${Fmt.date(recent.first.date)} a ${Fmt.date(recent.last.date)}',
           ),
           const SizedBox(height: 12),
-          WeightChart(entries: recent, goalKg: goal),
+          WeightChart(entries: recent, goalKg: goal, unit: unit),
           ChartValues(
             values: [
               for (final e in recent)
-                (label: Fmt.dateTime(e.date), value: Fmt.kg(e.weightKg)),
+                (
+                  label: Fmt.dateTime(e.date),
+                  value: WeightUnits.formatWeight(e.weightKg, unit),
+                ),
             ],
           ),
         ],
@@ -183,6 +201,7 @@ class _WeightRow extends StatelessWidget {
   const _WeightRow({
     super.key,
     required this.entry,
+    required this.unit,
     required this.delta,
     required this.onEdit,
     required this.onDelete,
@@ -190,6 +209,7 @@ class _WeightRow extends StatelessWidget {
   });
 
   final WeightEntry entry;
+  final WeightUnit unit;
   final double? delta;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -217,12 +237,12 @@ class _WeightRow extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             onTap: onEdit,
-            title: Text(Fmt.kg(entry.weightKg)),
+            title: Text(WeightUnits.formatWeight(entry.weightKg, unit)),
             subtitle: Text(
               [
                 Fmt.date(entry.date),
                 if (difference != null && difference.isFinite)
-                  signedWeight(difference),
+                  signedWeight(difference, unit: unit),
                 if (entry.note.isNotEmpty) entry.note,
               ].join(' · '),
             ),

@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/routine.dart';
 import '../../providers/routine_provider.dart';
+import '../../providers/weight_unit_provider.dart';
 import '../../widgets/app_snack.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/fit_life_layout.dart';
@@ -124,7 +125,12 @@ class RoutineDetailScreen extends StatelessWidget {
                       exercise.name,
                       style: theme.textTheme.titleMedium,
                     ),
-                    subtitle: Text(exerciseSummary(exercise)),
+                    subtitle: Text(
+                      exerciseSummary(
+                        exercise,
+                        unit: WeightUnitProvider.watchOf(context),
+                      ),
+                    ),
                     trailing: entry == null
                         ? null
                         : const Icon(Icons.chevron_right),

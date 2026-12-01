@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/validators.dart';
+import '../../core/utils/weight_unit.dart';
 import '../../data/models/routine.dart';
+import '../../providers/weight_unit_provider.dart';
 import 'form_helpers.dart';
 import '../../widgets/fit_life_layout.dart';
 
@@ -38,6 +40,8 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
   late final TextEditingController _rest;
   late final TextEditingController _seconds;
   late final TextEditingController _distance;
+  late final WeightUnit _unit;
+  late final String? _initialWeightText;
   late ExerciseTracking _tracking;
   AutovalidateMode _autovalidate = AutovalidateMode.disabled;
 
@@ -45,12 +49,14 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
   void initState() {
     super.initState();
     final e = widget.exercise;
+    _unit = WeightUnitProvider.readOf(context);
     _name = TextEditingController(text: e?.name ?? '');
     _sets = TextEditingController(text: e?.sets.toString() ?? '');
     _reps = TextEditingController(text: e?.reps.toString() ?? '');
-    _weight = TextEditingController(
-      text: e?.weightKg == null ? '' : FormRules.num(e!.weightKg!),
-    );
+    _initialWeightText = e?.weightKg == null
+        ? null
+        : WeightUnits.formatInput(e!.weightKg!, _unit, maxDecimals: 2);
+    _weight = TextEditingController(text: _initialWeightText ?? '');
     _rest = TextEditingController(text: e?.restSeconds?.toString() ?? '');
     _tracking = e?.tracking ?? ExerciseTracking.repetitions;
     if (_tracking != ExerciseTracking.repetitions && e?.reps == 0) {
@@ -81,9 +87,12 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
       setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
       return;
     }
-    final weight = _weight.text.trim().isEmpty
-        ? null
-        : Validators.parseNumber(_weight.text);
+    final weight = WeightUnits.resolveCanonicalKg(
+      rawText: _weight.text,
+      unit: _unit,
+      originalKg: widget.exercise?.weightKg,
+      initialFormatted: _initialWeightText,
+    );
     final rest = _rest.text.trim().isEmpty
         ? null
         : Validators.parseNumber(_rest.text)!.round();
@@ -210,11 +219,16 @@ class _ExerciseSheetState extends State<ExerciseSheet> {
                           decimal: true,
                         ),
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Peso (kg)',
+                        decoration: InputDecoration(
+                          labelText: 'Peso (${_unit.symbol})',
                           helperText: 'Opcional',
                         ),
-                        validator: FormRules.optionalInRange(0, 500),
+                        validator: WeightUnits.validator(
+                          unit: _unit,
+                          minKg: 0,
+                          maxKg: 500,
+                          optional: true,
+                        ),
                       )
                     : const SizedBox.shrink(),
                 second: TextFormField(

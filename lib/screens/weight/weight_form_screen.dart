@@ -5,8 +5,10 @@ import '../../providers/mutation_result.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
+import '../../core/utils/weight_unit.dart';
 import '../../data/models/weight_entry.dart';
 import '../../providers/weight_provider.dart';
+import '../../providers/weight_unit_provider.dart';
 import '../../widgets/fit_life_layout.dart';
 import '../../widgets/app_snack.dart';
 
@@ -27,6 +29,8 @@ class _WeightFormScreenState extends State<WeightFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _weight;
   late final TextEditingController _note;
+  late final WeightUnit _unit;
+  late final String? _initialWeightText;
   late DateTime _date;
   bool _saving = false;
   AutovalidateMode _autovalidate = AutovalidateMode.disabled;
@@ -37,9 +41,11 @@ class _WeightFormScreenState extends State<WeightFormScreen> {
   void initState() {
     super.initState();
     final e = widget.entry;
-    _weight = TextEditingController(
-      text: e == null ? '' : e.weightKg.toString().replaceAll('.', ','),
-    );
+    _unit = WeightUnitProvider.readOf(context);
+    _initialWeightText = e == null
+        ? null
+        : WeightUnits.formatInput(e.weightKg, _unit);
+    _weight = TextEditingController(text: _initialWeightText ?? '');
     _note = TextEditingController(text: e?.note ?? '');
     _date = e?.date ?? widget.initialDate ?? DateTime.now();
   }
@@ -77,9 +83,15 @@ class _WeightFormScreenState extends State<WeightFormScreen> {
     }
     setState(() => _saving = true);
     final provider = context.read<WeightProvider>();
+    final weightKg = WeightUnits.resolveCanonicalKg(
+      rawText: _weight.text,
+      unit: _unit,
+      originalKg: widget.entry?.weightKg,
+      initialFormatted: _initialWeightText,
+    )!;
     final entry = WeightEntry(
       id: widget.entry?.id,
-      weightKg: Validators.parseNumber(_weight.text)!,
+      weightKg: weightKg,
       date: _date,
       note: _note.text.trim(),
     );
@@ -126,12 +138,16 @@ class _WeightFormScreenState extends State<WeightFormScreen> {
                     decimal: true,
                   ),
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Peso',
-                    suffixText: 'kg',
-                    prefixIcon: Icon(Icons.monitor_weight_outlined),
+                    suffixText: _unit.symbol,
+                    prefixIcon: const Icon(Icons.monitor_weight_outlined),
                   ),
-                  validator: Validators.numberInRange(20, 400),
+                  validator: WeightUnits.validator(
+                    unit: _unit,
+                    minKg: 20,
+                    maxKg: 400,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 InkWell(

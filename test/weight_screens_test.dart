@@ -57,7 +57,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('weightField')), '10');
     await tester.tap(find.text('Guardar'));
     await tester.pump();
-    expect(find.text('Debe estar entre 20 y 400'), findsOneWidget);
+    expect(find.text('Debe estar entre 20 y 400 kg'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('weightField')), '70,5');
     await tester.enterText(find.byKey(const Key('noteField')), 'x' * 121);

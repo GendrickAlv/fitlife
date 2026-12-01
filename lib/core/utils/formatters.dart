@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import 'weight_unit.dart';
+
 /// Formateadores con locale 'es'.
 class Fmt {
   const Fmt._();
@@ -23,6 +25,10 @@ class Fmt {
   /// 72,5 kg
   static String kg(double v) =>
       '${NumberFormat('#,##0.0', _locale).format(v)} kg';
+
+  /// Formatea un peso canónico en [unit] (`72,5 kg` o `159,8 lb`).
+  static String weight(double kg, WeightUnit unit) =>
+      WeightUnits.formatWeight(kg, unit);
 
   /// 250 ml
   static String ml(int v) =>

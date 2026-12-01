@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/weight_unit.dart';
 import 'chart_card.dart';
 
 /// Evolución del peso en el periodo, con línea de objetivo opcional.
@@ -13,6 +14,7 @@ class WeightLineChart extends StatelessWidget {
     required this.days,
     required this.weights,
     this.goalKg,
+    this.unit = WeightUnit.kg,
   });
 
   /// Días del periodo (orden ascendente).
@@ -21,15 +23,19 @@ class WeightLineChart extends StatelessWidget {
   /// Peso del día (último registro) o null si no hubo registro.
   final List<double?> weights;
 
-  /// Peso objetivo del perfil.
+  /// Peso objetivo del perfil (en kg canónicos).
   final double? goalKg;
+
+  /// Unidad de visualización.
+  final WeightUnit unit;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final spots = [
       for (var i = 0; i < days.length; i++)
-        if (weights[i] != null) FlSpot(i.toDouble(), weights[i]!),
+        if (weights[i] != null)
+          FlSpot(i.toDouble(), WeightUnits.kgToDisplay(weights[i]!, unit)),
     ];
     if (spots.isEmpty) {
       return const ChartCard(
@@ -40,13 +46,18 @@ class WeightLineChart extends StatelessWidget {
         ),
       );
     }
-    final values = [for (final s in spots) s.y, ?goalKg];
+    final goalDisplay = goalKg == null
+        ? null
+        : WeightUnits.kgToDisplay(goalKg!, unit);
+    final values = [for (final s in spots) s.y, ?goalDisplay];
     final lo = values.reduce((a, b) => a < b ? a : b);
     final hi = values.reduce((a, b) => a > b ? a : b);
     final pad = ((hi - lo) * 0.2).clamp(0.5, double.infinity);
     return ChartCard(
       title: 'Evolución del peso',
-      subtitle: goalKg == null ? null : 'Línea punteada: objetivo',
+      subtitle: goalKg == null
+          ? 'Valores en ${unit.symbol}'
+          : 'Valores en ${unit.symbol} · Línea punteada: objetivo',
       child: LineChart(
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
@@ -66,9 +77,9 @@ class WeightLineChart extends StatelessWidget {
           ),
           extraLinesData: ExtraLinesData(
             horizontalLines: [
-              if (goalKg != null)
+              if (goalDisplay != null)
                 HorizontalLine(
-                  y: goalKg!,
+                  y: goalDisplay,
                   color: scheme.tertiary,
                   strokeWidth: 2,
                   dashArray: [6, 4],
@@ -80,7 +91,8 @@ class WeightLineChart extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
-                    labelResolver: (_) => 'Objetivo ${Fmt.kg(goalKg!)}',
+                    labelResolver: (_) =>
+                        'Objetivo ${WeightUnits.formatWeight(goalKg!, unit)}',
                   ),
                 ),
             ],
@@ -91,7 +103,8 @@ class WeightLineChart extends StatelessWidget {
               getTooltipItems: (touched) => [
                 for (final s in touched)
                   LineTooltipItem(
-                    '${Fmt.shortDay(days[s.x.round()])}\n${Fmt.kg(s.y)}',
+                    '${Fmt.shortDay(days[s.x.round()])}\n'
+                    '${WeightUnits.formatDisplayValue(s.y, unit)}',
                     tooltipStyle(context),
                   ),
               ],
