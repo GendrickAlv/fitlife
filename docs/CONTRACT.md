@@ -111,7 +111,7 @@ Métodos async mínimos (CRUD completo):
 - `WeightRepository`: getAll() (date DESC), insert, update, delete
 - `WaterRepository`: getAll(), getInRange(from,to), insert, update, delete
 - `ChallengeRepository`: getAll(), getForWeek(weekStart), insert, update, delete
-- `StepRepository`: getAll(), getForDay(String dayKey), upsert(StepRecord), getInRange(fromKey,toKey)
+- `StepRepository`: getAll(), getForDay(String dayKey), upsert(StepRecord), addSteps(String dayKey, int delta), getInRange(fromKey,toKey)
 - `ProfileRepository` (SharedPreferences): load()→UserProfile, save(UserProfile)
 
 ## Providers (`providers/`) — ChangeNotifier, expuestos en `app.dart` con MultiProvider
@@ -126,9 +126,10 @@ persisten y luego actualizan la lista en memoria + `notifyListeners()`.
   `progressFor(Challenge, {required ActivityProvider, HydrationProvider, StepProvider})` → double (valor actual)
   — implementar como `ChangeNotifierProxyProvider` o calcular en la UI pasando providers; elegir la forma más simple.
 - `StepProvider`: escucha `accelerometerEventStream()` (sensors_plus) con detección de picos (umbral de magnitud
-  ~11.5 m/s², intervalo mínimo 300 ms), `todaySteps`, `isTracking`, `isSupported`, start()/stop(),
-  persiste con upsert cada 20 pasos y al detener; history (StepRecord). Debe fallar con elegancia
-  (isSupported=false) en plataformas sin sensor.
+  ~11.5 m/s², intervalo mínimo 300 ms), `todaySteps`, `isTracking`, `isSupported`, start()/stop()/flush(),
+  `addManualSteps(int)` → `Future<bool>`, `stepsInRange(from, to)`; persiste incrementos por día con
+  `addSteps` cada 20 pasos o 30 s (`flushInterval`), al detener y al recargar; `history` (`StepRecord`).
+  Debe fallar con elegancia (`isSupported=false`) en plataformas sin sensor.
 - `ProfileProvider`: profile, update(UserProfile), themeMode.
 
 ## Navegación
