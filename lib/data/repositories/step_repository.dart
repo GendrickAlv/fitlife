@@ -37,6 +37,26 @@ class StepRepository {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  /// Suma [delta] pasos (> 0) a la fila de [dayKey], creándola si no existe.
+  ///
+  /// Cada llamada hace una sola escritura que cuenta: o se suman los pasos
+  /// una vez o no se escribe nada (y lanza). No usa transacción: así nunca
+  /// deja la base bloqueada esperando a otra operación.
+  Future<void> addSteps(String dayKey, int delta) async {
+    if (delta <= 0) {
+      throw ArgumentError.value(delta, 'delta', 'debe ser mayor que cero');
+    }
+    final db = await _db.database;
+    const sql = 'UPDATE step_records SET steps = steps + ? WHERE day = ?';
+    if (await db.rawUpdate(sql, [delta, dayKey]) > 0) return;
+    try {
+      await db.insert('step_records', {'day': dayKey, 'steps': delta});
+    } catch (_) {
+      // Otra llamada creó la fila justo antes: se suma a esa fila.
+      if (await db.rawUpdate(sql, [delta, dayKey]) == 0) rethrow;
+    }
+  }
+
   /// Registros con `fromKey <= day <= toKey`.
   Future<List<StepRecord>> getInRange(String fromKey, String toKey) async {
     final db = await _db.database;
